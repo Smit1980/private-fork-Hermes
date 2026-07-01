@@ -8063,6 +8063,12 @@ class GatewayRunner(GatewayAuthorizationMixin, GatewayKanbanWatchersMixin, Gatew
         if canonical == "sethome":
             return await self._handle_set_home_command(event)
 
+        if canonical == "smith":
+            return await self._handle_smith_command(event)
+
+        if canonical == "dashboard":
+            return await self._handle_dashboard_command(event)
+
         if canonical == "compress":
             return await self._handle_compress_command(event)
 

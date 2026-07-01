@@ -137,3 +137,11 @@ RELEASE_v*.md
 # Desktop demo-run scratch output (hermes writes demo/*.txt during recorded
 # walkthroughs). Throwaway artifacts, never part of the app.
 apps/desktop/demo/
+
+# Local Smith deployment artifacts / secrets
+google.json
+client_secret*.json
+hermes_denis_profile_files/
+hermes_denis_profile_files.zip
+design/
+build/smith-overlay/

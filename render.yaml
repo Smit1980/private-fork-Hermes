@@ -1,0 +1,34 @@
+services:
+  - type: web
+    name: smith-hermes
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerCommand: gateway run
+    plan: starter
+    autoDeploy: true
+    healthCheckPath: /api/status
+    disk:
+      name: smith-hermes-data
+      mountPath: /opt/data
+      sizeGB: 10
+    envVars:
+      - key: HERMES_DASHBOARD
+        value: "1"
+      - key: HERMES_DASHBOARD_HOST
+        value: "0.0.0.0"
+      - key: HERMES_DASHBOARD_PORT
+        value: "9119"
+      - key: TELEGRAM_PLATFORM_ENABLED
+        value: "true"
+      - key: HERMES_DASHBOARD_BASIC_AUTH_USERNAME
+        sync: false
+      - key: HERMES_DASHBOARD_BASIC_AUTH_PASSWORD
+        sync: false
+      - key: HERMES_DASHBOARD_BASIC_AUTH_SECRET
+        generateValue: true
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
