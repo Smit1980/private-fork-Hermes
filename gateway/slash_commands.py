@@ -1871,6 +1871,102 @@ class GatewaySlashCommandsMixin:
 
         return t("gateway.set_home.success", name=chat_name, chat_id=chat_id)
 
+    async def _handle_smith_command(self, event: MessageEvent) -> Optional[str]:
+        """Open the Smith web panel, preferably inside Telegram."""
+        source = event.source
+        base_url = (
+            os.getenv("HERMES_TELEGRAM_WEBAPP_URL", "").strip()
+            or os.getenv("HERMES_DASHBOARD_PUBLIC_URL", "").strip()
+        ).rstrip("/")
+        local_url = "http://127.0.0.1:9119/smith"
+
+        if not base_url:
+            if source.platform == Platform.TELEGRAM:
+                return (
+                    "Панель Смита уже подготовлена, но для запуска прямо внутри Telegram "
+                    "нужен публичный HTTPS-адрес.\n\n"
+                    f"Локально панель доступна здесь: {local_url}\n"
+                    "После подключения публичного адреса эта команда будет открывать панель кнопкой."
+                )
+            return f"Панель Смита: {local_url}"
+
+        panel_url = base_url if base_url.lower().endswith("/smith") else f"{base_url}/smith"
+
+        if source.platform != Platform.TELEGRAM:
+            return f"Панель Смита: {panel_url}"
+
+        adapter = self.adapters.get(Platform.TELEGRAM)
+        if adapter is None or not hasattr(adapter, "send_smith_panel"):
+            return f"Панель Смита: {panel_url}"
+
+        try:
+            metadata = self._thread_metadata_for_source(
+                source, self._reply_anchor_for_event(event)
+            )
+        except Exception:
+            metadata = None
+
+        result = await adapter.send_smith_panel(
+            str(source.chat_id),
+            panel_url,
+            metadata=metadata,
+        )
+        if result.success:
+            return None
+        return (
+            "Не удалось отправить кнопку панели Смита.\n"
+            f"Попробуй открыть вручную: {panel_url}\n"
+            f"Причина: {result.error or 'неизвестная ошибка'}"
+        )
+
+    async def _handle_dashboard_command(self, event: MessageEvent) -> Optional[str]:
+        """Open the Hermes web dashboard, preferably inside Telegram."""
+        source = event.source
+        base_url = (
+            os.getenv("HERMES_TELEGRAM_WEBAPP_URL", "").strip()
+            or os.getenv("HERMES_DASHBOARD_PUBLIC_URL", "").strip()
+        ).rstrip("/")
+        local_url = "http://127.0.0.1:9119"
+
+        if not base_url:
+            if source.platform == Platform.TELEGRAM:
+                return (
+                    "Веб-панель доступна локально, но для запуска прямо внутри Telegram "
+                    "нужен публичный HTTPS-адрес.\n\n"
+                    f"Локально панель доступна здесь: {local_url}\n"
+                    "После подключения публичного адреса эта команда будет открывать панель кнопкой."
+                )
+            return f"Веб-панель Hermes: {local_url}"
+
+        panel_url = base_url.rstrip("/")
+
+        if source.platform != Platform.TELEGRAM:
+            return f"Веб-панель Hermes: {panel_url}"
+
+        adapter = self.adapters.get(Platform.TELEGRAM)
+        if adapter is None or not hasattr(adapter, "send_dashboard_panel"):
+            return f"Веб-панель Hermes: {panel_url}"
+
+        try:
+            metadata = self._thread_metadata_for_source(
+                source, self._reply_anchor_for_event(event)
+            )
+        except Exception:
+            metadata = None
+
+        result = await adapter.send_dashboard_panel(
+            str(source.chat_id),
+            panel_url,
+            metadata=metadata,
+        )
+        if result.success:
+            return None
+        return (
+            "Не удалось отправить кнопку веб-панели.\n"
+            f"Попробуй открыть вручную: {panel_url}\n"
+            f"Причина: {result.error or 'неизвестная ошибка'}"
+        )
+
     async def _handle_voice_command(self, event: MessageEvent) -> str:
         """Handle /voice [on|off|tts|channel|leave|status] command."""
         args = event.get_command_args().strip().lower()

@@ -24,6 +24,10 @@ logger = logging.getLogger(__name__)
 try:
     from telegram import Update, Bot, Message, InlineKeyboardButton, InlineKeyboardMarkup
     try:
+        from telegram import WebAppInfo
+    except ImportError:
+        WebAppInfo = None
+    try:
         from telegram import LinkPreviewOptions
     except ImportError:
         LinkPreviewOptions = None
@@ -45,6 +49,7 @@ except ImportError:
     Message = Any
     InlineKeyboardButton = Any
     InlineKeyboardMarkup = Any
+    WebAppInfo = None
     LinkPreviewOptions = None
     Application = Any
     CommandHandler = Any
@@ -119,6 +124,7 @@ def check_telegram_requirements() -> bool:
     """
     global TELEGRAM_AVAILABLE, Update, Bot, Message, InlineKeyboardButton
     global InlineKeyboardMarkup, LinkPreviewOptions, Application
+    global WebAppInfo
     global CommandHandler, CallbackQueryHandler, TelegramMessageHandler
     global ContextTypes, filters, ParseMode, ChatType, HTTPXRequest
     if TELEGRAM_AVAILABLE:
@@ -131,6 +137,10 @@ def check_telegram_requirements() -> bool:
     try:
         from telegram import Update as _Update, Bot as _Bot, Message as _Message
         from telegram import InlineKeyboardButton as _IKB, InlineKeyboardMarkup as _IKM
+        try:
+            from telegram import WebAppInfo as _WAI
+        except ImportError:
+            _WAI = None
         try:
             from telegram import LinkPreviewOptions as _LPO
         except ImportError:
@@ -150,6 +160,7 @@ def check_telegram_requirements() -> bool:
     Message = _Message
     InlineKeyboardButton = _IKB
     InlineKeyboardMarkup = _IKM
+    WebAppInfo = _WAI
     LinkPreviewOptions = _LPO
     Application = _App
     CommandHandler = _CH
@@ -3268,6 +3279,110 @@ class TelegramAdapter(BasePlatformAdapter):
             return SendResult(success=True, message_id=str(msg.message_id))
         except Exception as e:
             logger.warning("[%s] send_update_prompt failed: %s", self.name, e)
+            return SendResult(success=False, error=str(e))
+
+    async def send_smith_panel(
+        self,
+        chat_id: str,
+        url: str,
+        metadata: Optional[Dict[str, Any]] = None,
+    ) -> SendResult:
+        """Send a Smith dashboard button to Telegram."""
+        if not self._bot:
+            return SendResult(success=False, error="Not connected")
+        try:
+            open_inside_telegram = bool(
+                WebAppInfo is not None and str(url).lower().startswith("https://")
+            )
+            if open_inside_telegram:
+                button = InlineKeyboardButton(
+                    "Открыть Смита",
+                    web_app=WebAppInfo(url=url),
+                )
+                text = (
+                    "Смит готов.\n"
+                    "Открой панель кнопкой ниже."
+                )
+            else:
+                button = InlineKeyboardButton("Открыть панель Смита", url=url)
+                text = (
+                    "Панель Смита готова.\n"
+                    "Открой ее по кнопке ниже."
+                )
+            keyboard = InlineKeyboardMarkup([[button]])
+            thread_id = self._metadata_thread_id(metadata)
+            reply_to_id = self._reply_to_message_id_for_send(
+                None, metadata, reply_to_mode=self._reply_to_mode
+            )
+            msg = await self._send_message_with_thread_fallback(
+                chat_id=int(chat_id),
+                text=text,
+                reply_markup=keyboard,
+                reply_to_message_id=reply_to_id,
+                **self._thread_kwargs_for_send(
+                    chat_id,
+                    thread_id,
+                    metadata,
+                    reply_to_message_id=reply_to_id,
+                    reply_to_mode=self._reply_to_mode,
+                ),
+                **self._link_preview_kwargs(),
+            )
+            return SendResult(success=True, message_id=str(msg.message_id))
+        except Exception as e:
+            logger.warning("[%s] send_smith_panel failed: %s", self.name, e)
+            return SendResult(success=False, error=str(e))
+
+    async def send_dashboard_panel(
+        self,
+        chat_id: str,
+        url: str,
+        metadata: Optional[Dict[str, Any]] = None,
+    ) -> SendResult:
+        """Send a dashboard web app button to Telegram."""
+        if not self._bot:
+            return SendResult(success=False, error="Not connected")
+        try:
+            open_inside_telegram = bool(
+                WebAppInfo is not None and str(url).lower().startswith("https://")
+            )
+            if open_inside_telegram:
+                button = InlineKeyboardButton(
+                    "Открыть панель",
+                    web_app=WebAppInfo(url=url),
+                )
+                text = (
+                    "Веб-панель Hermes готова.\n"
+                    "Открой ее кнопкой ниже."
+                )
+            else:
+                button = InlineKeyboardButton("Открыть веб-панель", url=url)
+                text = (
+                    "Веб-панель Hermes готова.\n"
+                    "Открой ее по кнопке ниже."
+                )
+            keyboard = InlineKeyboardMarkup([[button]])
+            thread_id = self._metadata_thread_id(metadata)
+            reply_to_id = self._reply_to_message_id_for_send(
+                None, metadata, reply_to_mode=self._reply_to_mode
+            )
+            msg = await self._send_message_with_thread_fallback(
+                chat_id=int(chat_id),
+                text=text,
+                reply_markup=keyboard,
+                reply_to_message_id=reply_to_id,
+                **self._thread_kwargs_for_send(
+                    chat_id,
+                    thread_id,
+                    metadata,
+                    reply_to_message_id=reply_to_id,
+                    reply_to_mode=self._reply_to_mode,
+                ),
+                **self._link_preview_kwargs(),
+            )
+            return SendResult(success=True, message_id=str(msg.message_id))
+        except Exception as e:
+            logger.warning("[%s] send_dashboard_panel failed: %s", self.name, e)
             return SendResult(success=False, error=str(e))
 
     async def send_exec_approval(

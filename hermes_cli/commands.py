@@ -114,6 +114,10 @@ COMMAND_REGISTRY: list[CommandDef] = [
     CommandDef("profile", "Show active profile name and home directory", "Info"),
     CommandDef("sethome", "Set this chat as the home channel", "Session",
                gateway_only=True, aliases=("set-home",)),
+    CommandDef("smith", "Open the Smith web panel", "Session",
+               gateway_only=True),
+    CommandDef("dashboard", "Open the Hermes web dashboard", "Session",
+               gateway_only=True),
     CommandDef("resume", "Resume a previously-named session", "Session",
                args_hint="[name]"),
 
@@ -516,7 +520,7 @@ def telegram_bot_commands() -> list[tuple[str, str]]:
         # the menu hurts discoverability (issue #24312).
         tg_name = _sanitize_telegram_name(cmd.name)
         if tg_name:
-            result.append((tg_name, cmd.description))
+            result.append((tg_name, _telegram_description(cmd.name, cmd.description)))
     for name, description, args_hint in _iter_plugin_command_entries():
         if _requires_argument(args_hint):
             continue
@@ -526,9 +530,69 @@ def telegram_bot_commands() -> list[tuple[str, str]]:
     return result
 
 
+_TELEGRAM_DESCRIPTION_RU: dict[str, str] = {
+    "start": "Подтвердить системный старт без ответа",
+    "new": "Начать новый диалог",
+    "topic": "Управление Telegram DM-темами",
+    "retry": "Повторить последний запрос",
+    "undo": "Откатить последний пользовательский ход",
+    "title": "Задать название текущему диалогу",
+    "approve": "Разрешить ожидающую команду",
+    "deny": "Отклонить ожидающую команду",
+    "background": "Запустить задачу в фоне",
+    "agents": "Показать активных агентов и задачи",
+    "queue": "Поставить запрос в очередь",
+    "steer": "Подсказать после следующего tool call",
+    "goal": "Задать постоянную цель",
+    "subgoal": "Уточнить активную цель",
+    "status": "Показать статус сессии и модели",
+    "whoami": "Показать ваш уровень доступа",
+    "profile": "Показать активный профиль и папку",
+    "sethome": "Сделать этот чат домашним каналом",
+    "resume": "Продолжить прошлый диалог",
+    "sessions": "Открыть список прошлых сессий",
+    "model": "Сменить модель",
+    "personality": "Сменить стиль ответов",
+    "verbose": "Настроить подробность tool-ответов",
+    "footer": "Включить или выключить служебный футер",
+    "yolo": "Переключить режим без подтверждений",
+    "reasoning": "Настроить глубину рассуждений",
+    "fast": "Переключить быстрый режим",
+    "voice": "Настроить голосовой режим",
+    "memory": "Управление памятью и подтверждениями",
+    "bundles": "Показать наборы навыков",
+    "commands": "Показать все команды и навыки",
+    "help": "Показать доступные команды",
+    "restart": "Перезапустить gateway",
+    "usage": "Показать использование токенов",
+    "credits": "Показать баланс кредитов",
+    "billing": "Управление оплатой Hermes",
+    "insights": "Показать аналитику использования",
+    "platform": "Пауза, запуск или список платформ",
+    "update": "Обновить Hermes Agent",
+    "version": "Показать версию Hermes",
+    "debug": "Отправить отладочный отчет",
+    "stop": "Остановить активные фоновые процессы",
+    "smith": "Открыть веб-панель Смита",
+    "dashboard": "Открыть веб-панель управления",
+}
+
+
+def _telegram_description(name: str, fallback: str) -> str:
+    """Return a Telegram-specific command description.
+
+    Telegram command menus are user-facing UX copy rather than developer docs,
+    so we allow a localized short description here without changing the global
+    slash-command registry text used elsewhere in the product.
+    """
+    return _TELEGRAM_DESCRIPTION_RU.get(name, fallback)
+
+
 _TELEGRAM_MENU_PRIORITY = (
     # Most-typed everyday commands first.
     "help",
+    "smith",
+    "dashboard",
     "new",
     "stop",
     "status",

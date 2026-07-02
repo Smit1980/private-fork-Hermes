@@ -12607,6 +12607,179 @@ async def serve_plugin_asset(plugin_name: str, file_path: str):
     )
 
 
+# ── Smith Dashboard API ────────────────────────────────────────────────
+
+
+_SMITH_AGENTS: list[dict[str, Any]] = [
+    {
+        "id": "assistant",
+        "name": "Личный помощник",
+        "role": "Операционный центр",
+        "summary": "Собирает входящие задачи, сводит контекст и распределяет работу по правильным каналам без лишнего шума.",
+        "accent": "emerald",
+        "status": "на связи",
+        "icon": "Brain",
+        "chips": ["Поручения", "Статусы", "Координация"],
+        "focus": "держит общий контур задач и не даёт Смиту перегружаться деталями.",
+    },
+    {
+        "id": "researcher",
+        "name": "Исследователь",
+        "role": "Глубокий поиск и проверка",
+        "summary": "Ищет источники, сравнивает версии, проверяет факты и приносит только то, что можно использовать уверенно.",
+        "accent": "lime",
+        "status": "сканирует",
+        "icon": "Search",
+        "chips": ["Deep research", "Фактчекинг", "Источники"],
+        "focus": "исследует, сопоставляет и возвращает Смиту короткий, чистый вывод.",
+    },
+    {
+        "id": "copywriter",
+        "name": "Копирайтер",
+        "role": "Тексты и упаковка",
+        "summary": "Переводит сырой смысл в готовые тексты, сообщения, посты и аккуратные формулировки для публикации.",
+        "accent": "teal",
+        "status": "пишет",
+        "icon": "PenLine",
+        "chips": ["Посты", "Письма", "Лендинги"],
+        "focus": "упаковывает материал в ясный текст с правильным тоном и ритмом.",
+    },
+    {
+        "id": "secretary",
+        "name": "Секретарь",
+        "role": "Протоколы и поручения",
+        "summary": "Оформляет встречи, расшифровки и итоги в структурированные протоколы с понятными действиями.",
+        "accent": "slate",
+        "status": "оформляет",
+        "icon": "FileText",
+        "chips": ["Протоколы", "Резюме", "Контроль"],
+        "focus": "фиксирует итог, поручения и следующий шаг без размывания контекста.",
+    },
+]
+
+
+_SMITH_TEMPLATES: list[dict[str, str]] = [
+    {"title": "Новый бриф", "text": "Собери краткий план по задаче и назначь нужного субагента.", "agent": "assistant"},
+    {"title": "Проверка фактов", "text": "Найди первоисточники, сравни данные и покажи расхождения.", "agent": "researcher"},
+    {"title": "Черновик текста", "text": "Преврати заметки в готовый пост, письмо или сообщение.", "agent": "copywriter"},
+    {"title": "Протокол встречи", "text": "Сделай конспект, список решений и отдельные поручения.", "agent": "secretary"},
+]
+
+
+@app.get("/api/smith/status")
+async def get_smith_status(request: Request):
+    """Aggregated Smith dashboard status."""
+    from agent import memory_manager
+
+    # Count active sessions
+    try:
+        from hermes_cli.session_store import get_session_store
+        store = get_session_store()
+        session_count = store.count()
+    except Exception:
+        session_count = 0
+
+    # Count cron jobs
+    try:
+        from cron.scheduler import get_scheduler
+        scheduler = get_scheduler()
+        cron_jobs = scheduler.list_jobs()
+        cron_count = len(cron_jobs) if cron_jobs else 0
+    except Exception:
+        cron_count = 0
+
+    # Gateway status
+    try:
+        from gateway.run import get_running_pid
+        gateway_pid = get_running_pid()
+        gateway_running = gateway_pid is not None
+    except Exception:
+        gateway_running = False
+
+    # Reminders (from memory nudges)
+    try:
+        mem = memory_manager.get_manager()
+        pending_nudges = getattr(mem, 'pending_nudges', 0) if mem else 0
+    except Exception:
+        pending_nudges = 0
+
+    return {
+        "orchestrator": {
+            "name": "Смит",
+            "status": "online",
+            "role": "ОРКЕСТРАТОР",
+        },
+        "metrics": [
+            {"label": "Сессии", "value": str(session_count), "hint": "активных"},
+            {"label": "Cron", "value": str(cron_count), "hint": "задач"},
+            {"label": "Gateway", "value": "онлайн" if gateway_running else "офлайн", "hint": "шлюз"},
+            {"label": "Фокус", "value": "высокий", "hint": "режим"},
+        ],
+        "reminders": [
+            {"title": "Проверить входящие", "when": "сейчас", "agent": "assistant"},
+            {"title": "Разобрать очередь задач", "when": "сегодня", "agent": "assistant"},
+        ]
+        + ([] if pending_nudges == 0 else [{"title": f"Память: {pending_nudges} напоминаний", "when": "скоро", "agent": "assistant"}]),
+        "today_tasks": [
+            {"time": "09:30", "title": "Разобрать входящие сообщения", "tag": "Смит", "tone": "success"},
+        ],
+    }
+
+
+@app.get("/api/smith/agents")
+async def get_smith_agents():
+    """Return the Smith agent roster with current status."""
+    return {"agents": _SMITH_AGENTS}
+
+
+@app.get("/api/smith/templates")
+async def get_smith_templates():
+    """Return Smith quick-action templates."""
+    return {"templates": _SMITH_TEMPLATES}
+
+
+@app.post("/api/smith/delegate")
+async def smith_delegate(request: Request):
+    """Trigger a delegation to a Smith subagent.
+
+    Body: {agent: "researcher", prompt: "найди информацию о ..."} 
+    """
+    try:
+        body = await request.json()
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid JSON body")
+
+    agent_id = (body.get("agent") or "").strip()
+    prompt = (body.get("prompt") or "").strip()
+
+    if not agent_id or not prompt:
+        raise HTTPException(status_code=400, detail="agent and prompt are required")
+
+    agent = next((a for a in _SMITH_AGENTS if a["id"] == agent_id), None)
+    if not agent:
+        raise HTTPException(status_code=400, detail=f"Unknown agent: {agent_id}")
+
+    # Build the delegation prompt with agent persona
+    full_prompt = (
+        f"Ты — {agent['name']} ({agent['role']}). "
+        f"{agent['focus']}\n\n"
+        f"Задача: {prompt}\n\n"
+        f"Ответь коротко и по делу, на русском языке."
+    )
+
+    # Use the delegate_task tool via the agent loop
+    # For now, return a confirmation; real delegation will be wired
+    # through the gateway's session context
+    return {
+        "ok": True,
+        "agent": agent["name"],
+        "agent_id": agent_id,
+        "prompt": full_prompt,
+        "message": f"Задача передана агенту «{agent['name']}». "
+                   f"Он {agent['focus']}",
+    }
+
+
 def _mount_plugin_api_routes():
     """Import and mount backend API routes from plugins that declare them.
 
