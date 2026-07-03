@@ -1995,8 +1995,11 @@ export interface ToolsetEnvResult {
   is_set: Record<string, boolean>;
 }
 
-export interface SessionSearchResult {
+export interface SessionSearchResult extends Partial<SessionInfo> {
+  /** Live compression tip of the matched conversation; resume by this id. */
   session_id: string;
+  /** Stable root for compressed conversations. */
+  lineage_root?: string | null;
   snippet: string;
   role: string | null;
   source: string | null;

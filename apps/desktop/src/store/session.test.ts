@@ -3,16 +3,24 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { SessionInfo } from '@/types/hermes'
 
 import {
+  $completedTodoSessionIds,
+  clearSessionTodoCompletion,
+  clearSessionTodos,
+  setSessionTodos
+} from './todos'
+import {
   $activeSessionId,
   $attentionSessionIds,
   $connection,
   $currentCwd,
+  $selectedStoredSessionId,
   $workingSessionIds,
   applyConfiguredDefaultProjectDir,
   getRecentlySettledSessionIds,
   mergeSessionPage,
   sessionPinId,
   setCurrentCwd,
+  setSelectedStoredSessionId,
   setSessionAttention,
   setSessionWorking,
   workspaceCwdForNewSession
@@ -246,7 +254,11 @@ describe('workspaceCwdForNewSession', () => {
 describe('getRecentlySettledSessionIds', () => {
   afterEach(() => {
     vi.useRealTimers()
+    $selectedStoredSessionId.set(null)
     $workingSessionIds.set([])
+    clearSessionTodosAndCompletion('s1')
+    clearSessionTodosAndCompletion('s2')
+    clearSessionTodosAndCompletion('done')
 
     // Drain anything left in the grace map so tests stay isolated.
     for (const id of getRecentlySettledSessionIds(Number.MAX_SAFE_INTEGER)) {
@@ -299,4 +311,33 @@ describe('getRecentlySettledSessionIds', () => {
     setSessionWorking('s2', true)
     expect(getRecentlySettledSessionIds()).toEqual([])
   })
+
+  it('clears the completed-task marker when the session starts working again', () => {
+    vi.useFakeTimers()
+
+    setSessionTodos('done', [
+      { content: 'step', id: 'a', status: 'completed' }
+    ])
+    expect($completedTodoSessionIds.get()).toContain('done')
+
+    setSessionWorking('done', true)
+
+    expect($completedTodoSessionIds.get()).not.toContain('done')
+  })
+
+  it('clears the completed-task marker when the session is selected', () => {
+    setSessionTodos('done', [
+      { content: 'step', id: 'a', status: 'completed' }
+    ])
+    expect($completedTodoSessionIds.get()).toContain('done')
+
+    setSelectedStoredSessionId('done')
+
+    expect($completedTodoSessionIds.get()).not.toContain('done')
+  })
 })
+
+function clearSessionTodosAndCompletion(sessionId: string) {
+  clearSessionTodoCompletion(sessionId)
+  clearSessionTodos(sessionId)
+}

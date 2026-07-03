@@ -140,6 +140,39 @@ def _start_desktop_cron_ticker(stop_event: "threading.Event", interval: int = 60
     provider.start(stop_event, interval=interval)
 
 
+def _start_smith_queue_processor(stop_event: "threading.Event", interval: float = 2.0) -> None:
+    """Drain Smith dashboard tasks in the background.
+
+    The Smith page already enqueues work and shows queue metrics, but older
+    builds never started a worker, so tasks moved to ``running`` and stayed
+    there forever. This lightweight processor revives stale jobs and executes
+    one task at a time through normal agent runs.
+    """
+    from hermes_cli import smith_queue
+
+    if not smith_queue.acquire_worker_lock():
+        _log.info("Smith queue worker already active in another process")
+        return
+
+    _log.info("Smith queue processor started")
+    try:
+        while not stop_event.is_set():
+            try:
+                smith_queue.acquire_worker_lock()
+                repaired = smith_queue.requeue_stale_running()
+                if repaired:
+                    _log.warning("Smith queue repaired %d stale task(s)", repaired)
+                if smith_queue.process_next_task():
+                    continue
+            except Exception:
+                _log.exception("Smith queue processor iteration failed")
+
+            stop_event.wait(interval)
+    finally:
+        smith_queue.release_worker_lock()
+        _log.info("Smith queue processor stopped")
+
+
 @asynccontextmanager
 async def _lifespan(app: "FastAPI"):
     app.state.event_channels = {}  # dict[str, set]
@@ -155,6 +188,15 @@ async def _lifespan(app: "FastAPI"):
     # dashboard` is unaffected — it relies on its own gateway.
     cron_stop: "threading.Event | None" = None
     cron_thread: "threading.Thread | None" = None
+    smith_stop = threading.Event()
+    smith_thread = threading.Thread(
+        target=_start_smith_queue_processor,
+        args=(smith_stop,),
+        daemon=True,
+        name="smith-queue-processor",
+    )
+    smith_thread.start()
+
     if os.getenv("HERMES_DESKTOP") == "1":
         cron_stop = threading.Event()
         cron_thread = threading.Thread(
@@ -168,6 +210,7 @@ async def _lifespan(app: "FastAPI"):
     try:
         yield
     finally:
+        smith_stop.set()
         if cron_stop is not None:
             cron_stop.set()
 
@@ -3062,6 +3105,57 @@ async def search_sessions(q: str = "", limit: int = 20, profile: Optional[str] =
         db = _open_session_db_for_profile(profile)
         try:
             safe_limit = max(1, min(int(limit or 20), 100))
+            now = time.time()
+
+            def strip_snippet_markers(snippet: str) -> str:
+                return (snippet or "").replace(">>>", "").replace("<<<", "").strip()
+
+            def session_payload(
+                row: Optional[dict],
+                fallback_id: str,
+                fallback_snippet: str = "",
+            ) -> dict:
+                row = row or {}
+                started_at = row.get("started_at") or row.get("session_started")
+                last_active = row.get("last_active") or started_at or 0
+                ended_at = row.get("ended_at")
+                preview = (row.get("preview") or "").strip()
+                if not preview:
+                    preview = strip_snippet_markers(fallback_snippet)[:60]
+                return {
+                    "id": row.get("id") or fallback_id,
+                    "source": row.get("source"),
+                    "model": row.get("model"),
+                    "title": row.get("title"),
+                    "started_at": started_at or 0,
+                    "ended_at": ended_at,
+                    "last_active": last_active,
+                    "is_active": (
+                        ended_at is None
+                        and bool(last_active)
+                        and (now - last_active) < 300
+                    ),
+                    "message_count": row.get("message_count") or 0,
+                    "tool_call_count": row.get("tool_call_count") or 0,
+                    "input_tokens": row.get("input_tokens") or 0,
+                    "output_tokens": row.get("output_tokens") or 0,
+                    "preview": preview or None,
+                    "parent_session_id": row.get("parent_session_id"),
+                }
+
+            def get_rich_session_row(session_id: str) -> Optional[dict]:
+                rich_getter = getattr(db, "_get_session_rich_row", None)
+                if callable(rich_getter):
+                    try:
+                        row = rich_getter(session_id)
+                        if row:
+                            return row
+                    except Exception:
+                        pass
+                try:
+                    return db.get_session(session_id)
+                except Exception:
+                    return None
 
             # Walk parent_session_id to the compression root, memoized so a
             # chain of compression segments only costs one walk. We deliberately
@@ -3139,14 +3233,32 @@ async def search_sessions(q: str = "", limit: int = 20, profile: Optional[str] =
             # hit for a lineage wins; ID matches run first and take priority.
             seen: dict = {}
 
-            def add_lineage_result(raw_sid: str, payload: dict) -> None:
+            def add_lineage_result(
+                raw_sid: str,
+                payload: dict,
+                session_row: Optional[dict] = None,
+            ) -> None:
                 if not raw_sid:
                     return
                 root = compression_root(raw_sid)
                 if root in seen or len(seen) >= safe_limit:
                     return
+                tip_id = lineage_tip(root)
+                snippet = payload.get("snippet", "")
+                row = (
+                    session_row
+                    if session_row and session_row.get("id") == tip_id
+                    else None
+                )
+                if row is None:
+                    row = get_rich_session_row(tip_id)
                 payload = dict(payload)
-                payload["session_id"] = lineage_tip(root)
+                summary_row = {**payload, **(row or {})}
+                payload = {
+                    **session_payload(summary_row, tip_id, snippet),
+                    **payload,
+                }
+                payload["session_id"] = tip_id
                 payload["lineage_root"] = root
                 seen[root] = payload
 
@@ -3161,12 +3273,14 @@ async def search_sessions(q: str = "", limit: int = 20, profile: Optional[str] =
                 add_lineage_result(
                     sid,
                     {
+                        **session_payload(row, sid, snippet),
                         "snippet": snippet,
                         "role": None,
                         "source": row.get("source"),
                         "model": row.get("model"),
                         "session_started": row.get("started_at"),
                     },
+                    session_row=row,
                 )
 
             # Auto-add prefix wildcards so partial words match
@@ -12659,10 +12773,48 @@ _SMITH_AGENTS: list[dict[str, Any]] = [
 
 
 _SMITH_TEMPLATES: list[dict[str, str]] = [
-    {"title": "Новый бриф", "text": "Собери краткий план по задаче и назначь нужного субагента.", "agent": "assistant"},
-    {"title": "Проверка фактов", "text": "Найди первоисточники, сравни данные и покажи расхождения.", "agent": "researcher"},
-    {"title": "Черновик текста", "text": "Преврати заметки в готовый пост, письмо или сообщение.", "agent": "copywriter"},
-    {"title": "Протокол встречи", "text": "Сделай конспект, список решений и отдельные поручения.", "agent": "secretary"},
+    {
+        "title": "Новый бриф",
+        "text": "Собери краткий план по задаче, уточни недостающие вводные и назначь нужного субагента.",
+        "agent": "assistant",
+        "category": "Операции",
+        "skill": "assistant",
+    },
+    {
+        "title": "Исследовать рынок",
+        "text": "Найди факты, конкурентов, боли аудитории, ограничения и платежеспособность. Верни основу для оффера без продающего текста.",
+        "agent": "researcher",
+        "category": "Исследование",
+        "skill": "researcher",
+    },
+    {
+        "title": "Собрать оффер",
+        "text": "Используй /grand-slam-offer: собери архитектуру оффера, результат мечты, препятствия клиента, стек решений, усилители, гарантии, цену и варианты названия.",
+        "agent": "copywriter",
+        "category": "Оффер",
+        "skill": "grand-slam-offer",
+    },
+    {
+        "title": "Упаковать в пост",
+        "text": "Используй /nagornaya: преврати оффер или сырые смыслы в сильный Telegram-пост с хуком, основной мыслью, живой подачей и CTA.",
+        "agent": "copywriter",
+        "category": "Контент",
+        "skill": "nagornaya",
+    },
+    {
+        "title": "B2B КП",
+        "text": "Сделай деловое коммерческое предложение в стиле Дениса: цель, ценность для бизнеса, формат внедрения, результат, спокойный CTA.",
+        "agent": "copywriter",
+        "category": "Продажи",
+        "skill": "copywriter",
+    },
+    {
+        "title": "Протокол встречи",
+        "text": "Сделай конспект, список решений, отдельные поручения, ответственных, сроки и следующий шаг.",
+        "agent": "secretary",
+        "category": "Секретарь",
+        "skill": "secretary",
+    },
 ]
 
 
@@ -12670,6 +12822,7 @@ _SMITH_TEMPLATES: list[dict[str, str]] = [
 async def get_smith_status(request: Request):
     """Aggregated Smith dashboard status."""
     from agent import memory_manager
+    from hermes_cli.smith_queue import get_stats as smith_stats
 
     # Count active sessions
     try:
@@ -12703,6 +12856,8 @@ async def get_smith_status(request: Request):
     except Exception:
         pending_nudges = 0
 
+    queue = smith_stats()
+
     return {
         "orchestrator": {
             "name": "Смит",
@@ -12710,10 +12865,10 @@ async def get_smith_status(request: Request):
             "role": "ОРКЕСТРАТОР",
         },
         "metrics": [
-            {"label": "Сессии", "value": str(session_count), "hint": "активных"},
-            {"label": "Cron", "value": str(cron_count), "hint": "задач"},
+            {"label": "Очередь", "value": str(queue["pending"]), "hint": "задач"},
+            {"label": "В работе", "value": str(queue["running"]), "hint": "агентов"},
             {"label": "Gateway", "value": "онлайн" if gateway_running else "офлайн", "hint": "шлюз"},
-            {"label": "Фокус", "value": "высокий", "hint": "режим"},
+            {"label": "Готово", "value": str(queue["completed_today"]), "hint": "сегодня"},
         ],
         "reminders": [
             {"title": "Проверить входящие", "when": "сейчас", "agent": "assistant"},
@@ -12722,6 +12877,15 @@ async def get_smith_status(request: Request):
         + ([] if pending_nudges == 0 else [{"title": f"Память: {pending_nudges} напоминаний", "when": "скоро", "agent": "assistant"}]),
         "today_tasks": [
             {"time": "09:30", "title": "Разобрать входящие сообщения", "tag": "Смит", "tone": "success"},
+        ]
+        + [
+            {
+                "time": "→",
+                "title": task["template"] or task["agent_name"],
+                "tag": task["agent_name"],
+                "tone": "secondary",
+            }
+            for task in queue.get("recent_tasks", [])
         ],
     }
 
@@ -12740,10 +12904,12 @@ async def get_smith_templates():
 
 @app.post("/api/smith/delegate")
 async def smith_delegate(request: Request):
-    """Trigger a delegation to a Smith subagent.
+    """Queue a delegation task for a Smith subagent.
 
-    Body: {agent: "researcher", prompt: "найди информацию о ..."} 
+    Body: {agent: "researcher", prompt: "найди информацию о ...", template?: "..."}
     """
+    from hermes_cli.smith_queue import enqueue
+
     try:
         body = await request.json()
     except Exception:
@@ -12751,6 +12917,7 @@ async def smith_delegate(request: Request):
 
     agent_id = (body.get("agent") or "").strip()
     prompt = (body.get("prompt") or "").strip()
+    template = (body.get("template") or "").strip()
 
     if not agent_id or not prompt:
         raise HTTPException(status_code=400, detail="agent and prompt are required")
@@ -12767,16 +12934,15 @@ async def smith_delegate(request: Request):
         f"Ответь коротко и по делу, на русском языке."
     )
 
-    # Use the delegate_task tool via the agent loop
-    # For now, return a confirmation; real delegation will be wired
-    # through the gateway's session context
+    task = enqueue(agent_id, agent["name"], full_prompt, template)
+
     return {
         "ok": True,
+        "task_id": task["id"],
         "agent": agent["name"],
         "agent_id": agent_id,
         "prompt": full_prompt,
-        "message": f"Задача передана агенту «{agent['name']}». "
-                   f"Он {agent['focus']}",
+        "message": f"Задача #{task['id'][-6:]} поставлена в очередь для «{agent['name']}».",
     }
 
 

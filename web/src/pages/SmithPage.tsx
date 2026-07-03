@@ -59,6 +59,8 @@ type Template = {
   title: string;
   text: string;
   agent: string;
+  category?: string;
+  skill?: string;
 };
 
 const ICON_MAP: Record<string, typeof Brain> = {
@@ -73,12 +75,12 @@ const ICON_MAP: Record<string, typeof Brain> = {
 function AccentDot({ accent }: { accent: string }) {
   const color =
     accent === "emerald"
-      ? "bg-emerald-400"
+      ? "bg-emerald-300 shadow-[0_0_14px_rgba(52,211,153,0.9)]"
       : accent === "lime"
-        ? "bg-lime-400"
+        ? "bg-lime-300 shadow-[0_0_14px_rgba(190,242,100,0.85)]"
         : accent === "teal"
-          ? "bg-cyan-400"
-          : "bg-slate-400";
+          ? "bg-cyan-300 shadow-[0_0_14px_rgba(103,232,249,0.85)]"
+          : "bg-slate-300 shadow-[0_0_14px_rgba(203,213,225,0.7)]";
 
   return <span className={cn("h-2.5 w-2.5 rounded-full", color)} />;
 }
@@ -101,18 +103,20 @@ function AgentCard({
       aria-pressed={active}
       className={cn(
         "group flex min-w-[78vw] snap-start items-start gap-3 rounded-[1rem] border p-4 text-left transition-all",
+        "relative overflow-hidden",
         "sm:min-w-[24rem] xl:min-w-0",
         active
-          ? "border-emerald-300/60 bg-emerald-300/8 shadow-[0_0_0_1px_rgba(52,211,153,0.15),0_0_30px_rgba(16,185,129,0.12)]"
-          : "border-border/60 bg-card/55 hover:border-emerald-200/30 hover:bg-card/75",
+          ? "border-emerald-300/80 bg-emerald-400/12 shadow-[0_0_0_1px_rgba(52,211,153,0.26),0_0_34px_rgba(16,185,129,0.26)]"
+          : "border-emerald-900/80 bg-black/45 hover:border-emerald-300/55 hover:bg-emerald-950/45 hover:shadow-[0_0_22px_rgba(16,185,129,0.12)]",
       )}
     >
+      <span className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-300/70 to-transparent" />
       <div
         className={cn(
           "flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border",
           active
-            ? "border-emerald-300/50 bg-emerald-300/12"
-            : "border-border/60 bg-background/35",
+            ? "border-emerald-300/70 bg-emerald-300/15 shadow-[0_0_22px_rgba(52,211,153,0.18)]"
+            : "border-emerald-900/80 bg-black/40",
         )}
       >
         <Icon
@@ -359,27 +363,35 @@ export default function SmithPage() {
   const ActiveIcon = ICON_MAP[activeAgent.icon] ?? Brain;
 
   return (
-    <div className="relative flex min-h-0 flex-1 overflow-hidden">
+    <div className="relative flex min-h-0 flex-1 overflow-hidden bg-[#020806] text-emerald-50">
       {/* Background grid + glow */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 opacity-70"
+        className="pointer-events-none absolute inset-0 opacity-100"
         style={{
           backgroundImage:
-            "linear-gradient(rgba(52,211,153,0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(52,211,153,0.08) 1px, transparent 1px)",
-          backgroundSize: "32px 32px",
+            "linear-gradient(rgba(52,211,153,0.15) 1px, transparent 1px), linear-gradient(90deg, rgba(52,211,153,0.15) 1px, transparent 1px)",
+          backgroundSize: "26px 26px",
           maskImage:
-            "linear-gradient(180deg, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.3) 30%, rgba(0,0,0,0.95) 100%)",
+            "linear-gradient(180deg, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.46) 38%, rgba(0,0,0,0.98) 100%)",
         }}
       />
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-[radial-gradient(circle_at_50%_0%,rgba(16,185,129,0.14),transparent_55%)]"
+        className="pointer-events-none absolute inset-0 opacity-25 mix-blend-screen"
+        style={{
+          backgroundImage:
+            "repeating-linear-gradient(90deg, transparent 0 18px, rgba(52,211,153,0.2) 19px, transparent 20px), repeating-linear-gradient(180deg, transparent 0 34px, rgba(52,211,153,0.18) 35px, transparent 36px)",
+        }}
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 h-56 bg-[radial-gradient(circle_at_50%_0%,rgba(16,185,129,0.32),transparent_58%)]"
       />
 
       {/* Delegate toast */}
       {delegateMsg && (
-        <div className="absolute left-1/2 top-4 z-50 -translate-x-1/2 rounded-[1rem] border border-emerald-300/40 bg-emerald-300/10 px-5 py-3 text-sm text-emerald-200 shadow-lg backdrop-blur-xl">
+        <div className="absolute left-1/2 top-4 z-50 -translate-x-1/2 rounded-[1rem] border border-emerald-300/70 bg-black/85 px-5 py-3 text-sm text-emerald-100 shadow-[0_0_34px_rgba(16,185,129,0.36)] backdrop-blur-xl">
           {delegateMsg}
         </div>
       )}
@@ -388,12 +400,12 @@ export default function SmithPage() {
         {/* Top row: orchestrator + agent detail */}
         <section className="grid gap-4 xl:grid-cols-[minmax(320px,360px)_minmax(0,1fr)]">
           {/* Orchestrator panel */}
-          <Card className="overflow-hidden border-border/60 bg-card/65 backdrop-blur-xl">
+          <Card className="overflow-hidden border-emerald-400/25 bg-[#03120d]/88 shadow-[0_0_0_1px_rgba(52,211,153,0.08),0_24px_80px_rgba(0,0,0,0.45)] backdrop-blur-xl">
             <CardContent className="space-y-4 p-4 sm:p-5">
               <div className="flex items-start justify-between gap-4">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-emerald-300/30 bg-emerald-300/10">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-emerald-300/70 bg-emerald-300/15 shadow-[0_0_28px_rgba(52,211,153,0.22)]">
                       <Brain className="h-5 w-5 text-emerald-300" />
                     </div>
                     <div className="min-w-0">
@@ -421,7 +433,7 @@ export default function SmithPage() {
                 {status.metrics.map((metric) => (
                   <div
                     key={metric.label}
-                    className="rounded-[1rem] border border-border/60 bg-background/30 p-3"
+                  className="rounded-[1rem] border border-emerald-900/80 bg-black/45 p-3 shadow-[inset_0_1px_0_rgba(52,211,153,0.12)]"
                   >
                     <p className="text-[11px] uppercase tracking-[0.18em] text-text-tertiary">
                       {metric.label}
@@ -461,7 +473,7 @@ export default function SmithPage() {
           </Card>
 
           {/* Active agent detail */}
-          <Card className="overflow-hidden border-emerald-300/25 bg-card/72 backdrop-blur-xl">
+          <Card className="overflow-hidden border-emerald-300/45 bg-[#03120d]/92 shadow-[0_0_0_1px_rgba(52,211,153,0.14),0_0_60px_rgba(16,185,129,0.13)] backdrop-blur-xl">
             <CardContent className="flex h-full min-h-[30rem] flex-col p-4 sm:p-5">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="min-w-0">
@@ -482,7 +494,7 @@ export default function SmithPage() {
                   </p>
                 </div>
 
-                <div className="rounded-[1.1rem] border border-border/60 bg-background/30 p-3">
+                <div className="rounded-[1.1rem] border border-emerald-400/25 bg-black/45 p-3">
                   <p className="text-[11px] uppercase tracking-[0.18em] text-text-tertiary">
                     Следующий фокус
                   </p>
@@ -502,7 +514,7 @@ export default function SmithPage() {
               </div>
 
               <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(280px,0.65fr)]">
-                <div className="rounded-[1.2rem] border border-emerald-300/20 bg-emerald-300/6 p-4">
+                <div className="rounded-[1.2rem] border border-emerald-300/45 bg-emerald-400/10 p-4 shadow-[inset_0_0_28px_rgba(16,185,129,0.08)]">
                   <div className="flex items-center justify-between gap-3">
                     <p className="text-xs uppercase tracking-[0.2em] text-emerald-300/85">
                       Текущий ответ
@@ -517,7 +529,7 @@ export default function SmithPage() {
                       Смит принял задачу, выбрал профильного субагента и
                       готовит результат без лишнего шума в контексте.
                     </p>
-                    <div className="rounded-[1rem] border border-border/60 bg-background/40 p-3 font-mono-ui text-xs leading-6 text-foreground">
+                    <div className="rounded-[1rem] border border-emerald-400/25 bg-black/55 p-3 font-mono-ui text-xs leading-6 text-emerald-50 shadow-[inset_0_0_24px_rgba(0,0,0,0.4)]">
                       <p className="text-emerald-300/90">
                         [{activeAgent.name}]
                       </p>
@@ -529,7 +541,7 @@ export default function SmithPage() {
                 </div>
 
                 {/* Quick actions */}
-                <div className="rounded-[1.2rem] border border-border/60 bg-background/30 p-4">
+                <div className="rounded-[1.2rem] border border-emerald-400/25 bg-black/45 p-4">
                   <div className="flex items-center justify-between gap-3">
                     <p className="text-xs uppercase tracking-[0.2em] text-text-tertiary">
                       Быстрые действия
@@ -539,7 +551,7 @@ export default function SmithPage() {
                   <div className="mt-3 grid gap-2">
                     <Button
                       ghost
-                      className="justify-start gap-2"
+                      className="min-h-[44px] justify-start gap-2 border border-emerald-900/70 bg-emerald-950/25 hover:border-emerald-300/60 hover:bg-emerald-400/12"
                       disabled={delegating}
                       onClick={() =>
                         handleQuickAction("assistant", "Запросить оркестрацию")
@@ -550,7 +562,7 @@ export default function SmithPage() {
                     </Button>
                     <Button
                       ghost
-                      className="justify-start gap-2"
+                      className="min-h-[44px] justify-start gap-2 border border-emerald-900/70 bg-emerald-950/25 hover:border-emerald-300/60 hover:bg-emerald-400/12"
                       disabled={delegating}
                       onClick={() =>
                         handleQuickAction(
@@ -564,7 +576,7 @@ export default function SmithPage() {
                     </Button>
                     <Button
                       ghost
-                      className="justify-start gap-2"
+                      className="min-h-[44px] justify-start gap-2 border border-emerald-900/70 bg-emerald-950/25 hover:border-emerald-300/60 hover:bg-emerald-400/12"
                       disabled={delegating}
                       onClick={() =>
                         handleQuickAction("copywriter", "Сформировать текст")
@@ -575,7 +587,7 @@ export default function SmithPage() {
                     </Button>
                     <Button
                       ghost
-                      className="justify-start gap-2"
+                      className="min-h-[44px] justify-start gap-2 border border-emerald-900/70 bg-emerald-950/25 hover:border-emerald-300/60 hover:bg-emerald-400/12"
                       disabled={delegating}
                       onClick={() =>
                         handleQuickAction("secretary", "Создать протокол")
@@ -594,7 +606,7 @@ export default function SmithPage() {
         {/* Bottom row: templates + planner */}
         <section className="grid gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
           {/* Templates */}
-          <Card className="overflow-hidden border-border/60 bg-card/65 backdrop-blur-xl">
+          <Card className="overflow-hidden border-emerald-400/25 bg-[#03120d]/88 shadow-[0_0_0_1px_rgba(52,211,153,0.08),0_24px_80px_rgba(0,0,0,0.42)] backdrop-blur-xl">
             <CardHeader className="pb-3">
               <CardTitle className="flex items-center gap-2 text-base">
                 <Sparkles className="h-4 w-4 text-emerald-300" />
@@ -607,9 +619,22 @@ export default function SmithPage() {
                   key={template.title}
                   type="button"
                   disabled={delegating}
-                  className="group rounded-[1rem] border border-border/60 bg-background/30 p-4 text-left transition-colors hover:border-emerald-300/30 hover:bg-card/70 disabled:opacity-50"
+                  className="group relative overflow-hidden rounded-[1rem] border border-emerald-900/80 bg-black/45 p-4 text-left transition-colors hover:border-emerald-300/60 hover:bg-emerald-950/45 hover:shadow-[0_0_28px_rgba(16,185,129,0.16)] disabled:opacity-50"
                   onClick={() => handleTemplate(template)}
                 >
+                  <span className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-300/70 to-transparent opacity-0 transition-opacity group-hover:opacity-100" />
+                  <div className="mb-3 flex flex-wrap gap-1.5">
+                    {template.category && (
+                      <Badge tone="secondary" className="text-[11px]">
+                        {template.category}
+                      </Badge>
+                    )}
+                    {template.skill && (
+                      <Badge tone="outline" className="text-[11px]">
+                        /{template.skill}
+                      </Badge>
+                    )}
+                  </div>
                   <p className="text-sm font-semibold text-foreground">
                     {template.title}
                   </p>
@@ -626,7 +651,7 @@ export default function SmithPage() {
           </Card>
 
           {/* Daily planner + reminders */}
-          <Card className="overflow-hidden border-emerald-300/20 bg-card/72 backdrop-blur-xl">
+          <Card className="overflow-hidden border-emerald-300/35 bg-[#03120d]/92 shadow-[0_0_0_1px_rgba(52,211,153,0.1),0_0_60px_rgba(16,185,129,0.1)] backdrop-blur-xl">
             <CardHeader className="pb-3">
               <CardTitle className="flex items-center gap-2 text-base">
                 <CalendarDays className="h-4 w-4 text-emerald-300" />
@@ -645,7 +670,7 @@ export default function SmithPage() {
               ))}
 
               {status.reminders.length > 0 && (
-                <div className="mt-4 rounded-[1rem] border border-dashed border-emerald-300/30 bg-emerald-300/6 p-4">
+                <div className="mt-4 rounded-[1rem] border border-dashed border-emerald-300/50 bg-emerald-400/10 p-4">
                   <div className="flex items-center justify-between gap-2">
                     <p className="text-xs uppercase tracking-[0.2em] text-emerald-300/85">
                       Напоминания

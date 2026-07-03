@@ -1149,6 +1149,7 @@ export const en: Translations = {
   sidebar: {
     nav: {
       'new-session': 'New session',
+      search: 'Search sessions',
       skills: 'Skills & Tools',
       messaging: 'Messaging',
       artifacts: 'Artifacts'

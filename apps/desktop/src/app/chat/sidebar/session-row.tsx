@@ -13,6 +13,7 @@ import { triggerHaptic } from '@/lib/haptics'
 import { handoffOriginSource, sessionSourceLabel } from '@/lib/session-source'
 import { cn } from '@/lib/utils'
 import { $attentionSessionIds } from '@/store/session'
+import { $completedTodoSessionIds } from '@/store/todos'
 import { canOpenSessionWindow, openSessionInNewWindow } from '@/store/windows'
 
 import { SessionActionsMenu, SessionContextMenu } from './session-actions-menu'
@@ -80,6 +81,7 @@ export function SidebarSessionRow({
   // the atom is tiny and rarely non-empty. True when a clarify prompt in this
   // session is waiting on the user.
   const needsInput = useStore($attentionSessionIds).includes(session.id)
+  const justCompleted = useStore($completedTodoSessionIds).includes(session.id)
 
   return (
     <SessionContextMenu
@@ -172,6 +174,7 @@ export function SidebarSessionRow({
             >
               <SidebarRowDot
                 className="transition-opacity group-hover/handle:opacity-0 group-focus-within/handle:opacity-0"
+                isCompleted={justCompleted}
                 isWorking={isWorking}
                 needsInput={needsInput}
               />
@@ -191,7 +194,7 @@ export function SidebarSessionRow({
                 needsInput ? 'overflow-visible' : 'overflow-hidden'
               )}
             >
-              <SidebarRowDot isWorking={isWorking} needsInput={needsInput} />
+              <SidebarRowDot isCompleted={justCompleted} isWorking={isWorking} needsInput={needsInput} />
             </span>
           )}
           {handoffSource && handoffLabel ? (
@@ -239,10 +242,12 @@ export function SidebarSessionRow({
 }
 
 function SidebarRowDot({
+  isCompleted = false,
   isWorking,
   needsInput = false,
   className
 }: {
+  isCompleted?: boolean
   isWorking: boolean
   needsInput?: boolean
   className?: string
@@ -261,6 +266,17 @@ function SidebarRowDot({
         className={cn('quest-glow relative size-1.5 rounded-full bg-amber-500', className)}
         role="status"
         title={r.waitingForAnswer}
+      />
+    )
+  }
+
+  if (isCompleted) {
+    return (
+      <span
+        className={cn(
+          'relative size-1.5 rounded-full bg-emerald-400 shadow-[0_0_0.75rem_color-mix(in_srgb,theme(colors.emerald.400)_80%,transparent)]',
+          className
+        )}
       />
     )
   }

@@ -7,6 +7,7 @@ import { sessionTitle } from '@/lib/chat-runtime'
 import { cn } from '@/lib/utils'
 import { $attentionSessionIds, $workingSessionIds } from '@/store/session'
 import { $switcherIndex, $switcherOpen, $switcherSessions, closeSwitcher } from '@/store/session-switcher'
+import { $completedTodoSessionIds, clearSessionTodoCompletion } from '@/store/todos'
 
 import { HUD_ITEM, HUD_POSITION, HUD_SURFACE, HUD_TEXT } from './floating-hud'
 import { sessionRoute } from './routes'
@@ -19,6 +20,7 @@ export function SessionSwitcher() {
   const index = useStore($switcherIndex)
   const working = useStore($workingSessionIds)
   const attention = useStore($attentionSessionIds)
+  const completed = useStore($completedTodoSessionIds)
   const navigate = useNavigate()
 
   const activeRef = useRef<HTMLDivElement>(null)
@@ -33,8 +35,10 @@ export function SessionSwitcher() {
 
   const workingIds = new Set(working)
   const attentionIds = new Set(attention)
+  const completedIds = new Set(completed)
 
   const pick = (sessionId: string) => {
+    clearSessionTodoCompletion(sessionId)
     closeSwitcher()
     navigate(sessionRoute(sessionId))
   }
@@ -74,7 +78,11 @@ export function SessionSwitcher() {
               }}
               ref={selected ? activeRef : undefined}
             >
-              <SwitcherDot attention={attentionIds.has(session.id)} working={workingIds.has(session.id)} />
+              <SwitcherDot
+                attention={attentionIds.has(session.id)}
+                completed={completedIds.has(session.id)}
+                working={workingIds.has(session.id)}
+              />
               <span className="min-w-0 flex-1 truncate">{sessionTitle(session)}</span>
               {i < 9 && (
                 <span
@@ -95,12 +103,26 @@ export function SessionSwitcher() {
   )
 }
 
-function SwitcherDot({ attention, working }: { attention: boolean; working: boolean }) {
+function SwitcherDot({
+  attention,
+  completed,
+  working
+}: {
+  attention: boolean
+  completed: boolean
+  working: boolean
+}) {
   return (
     <span
       className={cn(
         'size-1 shrink-0 rounded-full',
-        attention ? 'bg-amber-400' : working ? 'animate-pulse bg-(--ui-accent)' : 'bg-(--ui-text-quaternary)/50'
+        attention
+          ? 'bg-amber-400'
+          : working
+            ? 'animate-pulse bg-(--ui-accent)'
+            : completed
+              ? 'size-1.5 bg-emerald-400 shadow-[0_0_0.6rem_color-mix(in_srgb,theme(colors.emerald.400)_80%,transparent)]'
+              : 'bg-(--ui-text-quaternary)/50'
       )}
     />
   )

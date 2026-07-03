@@ -5,11 +5,13 @@ import type { ContextSuggestion } from '@/app/types'
 import type { HermesConnection } from '@/global'
 import type { ChatMessage } from '@/lib/chat-messages'
 import { persistBoolean, persistString, storedBoolean, storedString } from '@/lib/storage'
+import { clearSessionTodoCompletion } from '@/store/todos'
 import type { SessionInfo, UsageStats } from '@/types/hermes'
 
 type Updater<T> = T | ((current: T) => T)
 
 const WORKSPACE_CWD_KEY = 'hermes.desktop.workspace-cwd'
+const REMEMBERED_SESSION_ID_KEY = 'hermes.desktop.last-session-id'
 
 // The composer's model/effort/fast is sticky UI state, NOT the profile default
 // (that lives in Settings → Model). Persisting it in localStorage makes a pick
@@ -34,6 +36,7 @@ function workspaceCwdKey(connection: HermesConnection | null = $connection.get()
 }
 
 export const getRememberedWorkspaceCwd = (): string => storedString(workspaceCwdKey())?.trim() || ''
+export const getRememberedSessionId = (): string | null => storedString(REMEMBERED_SESSION_ID_KEY) ?? null
 
 export const getConfiguredDefaultProjectDir = (): string => configuredDefaultProjectDir
 
@@ -276,7 +279,15 @@ export const setSessionProfileTotals = (next: Updater<Record<string, number>>) =
 export const setSessionsLoading = (next: Updater<boolean>) => updateAtom($sessionsLoading, next)
 export const setWorkingSessionIds = (next: Updater<string[]>) => updateAtom($workingSessionIds, next)
 export const setActiveSessionId = (next: Updater<string | null>) => updateAtom($activeSessionId, next)
-export const setSelectedStoredSessionId = (next: Updater<string | null>) => updateAtom($selectedStoredSessionId, next)
+export const setSelectedStoredSessionId = (next: Updater<string | null>) => {
+  updateAtom($selectedStoredSessionId, next)
+
+  const sessionId = $selectedStoredSessionId.get()
+
+  if (sessionId) {
+    clearSessionTodoCompletion(sessionId)
+  }
+}
 export const setMessages = (next: Updater<ChatMessage[]>) => updateAtom($messages, next)
 export const setFreshDraftReady = (next: Updater<boolean>) => updateAtom($freshDraftReady, next)
 export const setResumeFailedSessionId = (next: Updater<string | null>) => updateAtom($resumeFailedSessionId, next)
@@ -332,6 +343,8 @@ export const setIntroSeed = (next: Updater<number>) => updateAtom($introSeed, ne
 export const setContextSuggestions = (next: Updater<ContextSuggestion[]>) => updateAtom($contextSuggestions, next)
 export const setModelPickerOpen = (next: Updater<boolean>) => updateAtom($modelPickerOpen, next)
 export const setSessionPickerOpen = (next: Updater<boolean>) => updateAtom($sessionPickerOpen, next)
+export const setRememberedSessionId = (sessionId: null | string): void =>
+  persistString(REMEMBERED_SESSION_ID_KEY, sessionId?.trim() || null)
 
 // Watchdog tracking — when does a "working" session count as stuck?
 // Long-running tool calls (LLM inference, long shell commands, web fetches)
@@ -341,6 +354,15 @@ export const setSessionPickerOpen = (next: Updater<boolean>) => updateAtom($sess
 // real long turns.
 const SESSION_WATCHDOG_TIMEOUT_MS = 8 * 60 * 1000
 const sessionWatchdogTimers = new Map<string, ReturnType<typeof setTimeout>>()
+const sessionWatchdogClearListeners = new Set<(sessionId: string) => void>()
+
+export function onSessionWatchdogClear(listener: (sessionId: string) => void): () => void {
+  sessionWatchdogClearListeners.add(listener)
+
+  return () => {
+    sessionWatchdogClearListeners.delete(listener)
+  }
+}
 
 function armSessionWatchdog(sessionId: string) {
   const existing = sessionWatchdogTimers.get(sessionId)
@@ -356,6 +378,9 @@ function armSessionWatchdog(sessionId: string) {
     // away or the session genuinely finished, the timer is a no-op.
     if ($workingSessionIds.get().includes(sessionId)) {
       setWorkingSessionIds(current => current.filter(id => id !== sessionId))
+      for (const listener of sessionWatchdogClearListeners) {
+        listener(sessionId)
+      }
     }
   }, SESSION_WATCHDOG_TIMEOUT_MS)
 
@@ -461,6 +486,7 @@ export function setSessionWorking(sessionId: string | null | undefined, working:
   // noteSessionActivity() from a streaming event refreshes the timer.
   if (working) {
     clearSessionSettled(sessionId)
+    clearSessionTodoCompletion(sessionId)
     armSessionWatchdog(sessionId)
   } else {
     clearSessionWatchdog(sessionId)

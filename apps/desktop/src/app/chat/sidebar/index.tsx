@@ -59,6 +59,7 @@ import {
   $sidebarWorkspaceOrderIds,
   $sidebarWorkspaceParentOrderIds,
   pinSession,
+  requestSessionSearchFocus,
   SESSION_SEARCH_FOCUS_EVENT,
   setPinnedSessionOrder,
   setSidebarAgentsGrouped,
@@ -94,6 +95,7 @@ import {
   $workingSessionIds,
   sessionPinId
 } from '@/store/session'
+import { $completedTodoSessionIds, clearSessionTodoCompletion } from '@/store/todos'
 
 import { type AppView, ARTIFACTS_ROUTE, MESSAGING_ROUTE, SKILLS_ROUTE } from '../../routes'
 import { SidebarPanelLabel } from '../../shell/sidebar-label'
@@ -123,6 +125,12 @@ const SIDEBAR_NAV: SidebarNavItem[] = [
     label: '',
     icon: props => <Codicon name="robot" {...props} />,
     action: 'new-session'
+  },
+  {
+    id: 'search',
+    label: '',
+    icon: props => <Codicon name="search" {...props} />,
+    action: 'search'
   },
   {
     id: 'skills',
@@ -256,25 +264,25 @@ function sameIds(left: string[], right: string[]) {
 // minimal SessionInfo so they render in the same row component (resume works
 // by id; the snippet stands in for the preview).
 function searchResultToSession(result: SessionSearchResult): SessionInfo {
-  const ts = result.session_started ?? Date.now() / 1000
+  const ts = result.session_started ?? result.started_at ?? Date.now() / 1000
 
   return {
-    archived: false,
-    cwd: null,
-    ended_at: null,
-    id: result.session_id,
+    archived: result.archived ?? false,
+    cwd: result.cwd ?? null,
+    ended_at: result.ended_at ?? null,
+    id: result.id ?? result.session_id,
     _lineage_root_id: result.lineage_root ?? null,
-    input_tokens: 0,
-    is_active: false,
-    last_active: ts,
-    message_count: 0,
+    input_tokens: result.input_tokens ?? 0,
+    is_active: result.is_active ?? false,
+    last_active: result.last_active ?? ts,
+    message_count: result.message_count ?? 0,
     model: result.model ?? null,
-    output_tokens: 0,
-    preview: result.snippet?.trim() || null,
+    output_tokens: result.output_tokens ?? 0,
+    preview: (result.preview ?? result.snippet?.trim()) || null,
     source: result.source ?? null,
-    started_at: ts,
-    title: null,
-    tool_call_count: 0
+    started_at: result.started_at ?? ts,
+    title: result.title ?? null,
+    tool_call_count: result.tool_call_count ?? 0
   }
 }
 
@@ -347,6 +355,7 @@ export function ChatSidebar({
   const sessionsTotal = useStore($sessionsTotal)
   const sessionProfileTotals = useStore($sessionProfileTotals)
   const workingSessionIds = useStore($workingSessionIds)
+  const completedTodoSessionIds = useStore($completedTodoSessionIds)
   const profiles = useStore($profiles)
   const profileScope = useStore($profileScope)
   // Only surface the profile switcher when more than one profile exists, so
@@ -400,6 +409,12 @@ export function ChatSidebar({
   }, [])
 
   const activeSidebarSessionId = currentView === 'chat' ? selectedSessionId : null
+
+  useEffect(() => {
+    if (activeSidebarSessionId && completedTodoSessionIds.includes(activeSidebarSessionId)) {
+      clearSessionTodoCompletion(activeSidebarSessionId)
+    }
+  }, [activeSidebarSessionId, completedTodoSessionIds])
 
   const dndSensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -816,7 +831,8 @@ export function ChatSidebar({
                 const active =
                   (item.id === 'skills' && currentView === 'skills') ||
                   (item.id === 'messaging' && currentView === 'messaging') ||
-                  (item.id === 'artifacts' && currentView === 'artifacts')
+                  (item.id === 'artifacts' && currentView === 'artifacts') ||
+                  (item.id === 'search' && trimmedQuery.length > 0)
 
                 const isNewSession = item.id === 'new-session'
 
@@ -839,6 +855,12 @@ export function ChatSidebar({
                           'cursor-default hover:border-transparent hover:bg-transparent hover:text-inherit'
                       )}
                       onClick={() => {
+                        if (item.action === 'search') {
+                          requestSessionSearchFocus()
+
+                          return
+                        }
+
                         // A plain new session lands in whatever profile the live
                         // gateway is on (= the active switcher context). null →
                         // no swap. The switcher header is the single place to

@@ -21,9 +21,9 @@
 import { Button } from "@nous-research/ui/ui/components/button";
 import { ListItem } from "@nous-research/ui/ui/components/list-item";
 import { Spinner } from "@nous-research/ui/ui/components/spinner";
-import { AlertCircle, MessageSquarePlus, RefreshCw } from "lucide-react";
+import { AlertCircle, MessageSquarePlus, RefreshCw, Search } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { useI18n } from "@/i18n";
 import { api, type SessionInfo } from "@/lib/api";
@@ -55,6 +55,10 @@ function rowLabel(session: SessionInfo, untitled: string): string {
   return untitled;
 }
 
+function compactSearchLabel(label: string): string {
+  return label.replace(/[.…]+$/u, "");
+}
+
 export function ChatSessionList({
   activeSessionId,
   profile,
@@ -63,7 +67,8 @@ export function ChatSessionList({
   onNewChat,
 }: ChatSessionListProps) {
   const { t } = useI18n();
-  const [, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [sessions, setSessions] = useState<SessionInfo[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -148,6 +153,14 @@ export function ChatSessionList({
       { replace: false },
     );
   }, [onNewChat, onPicked, setSearchParams]);
+
+  const openSearch = useCallback(() => {
+    onPicked?.();
+    const next = new URLSearchParams(searchParams);
+    next.delete("resume");
+    next.set("focusSearch", "1");
+    navigate({ pathname: "/sessions", search: `?${next.toString()}` });
+  }, [navigate, onPicked, searchParams]);
 
   const content = useMemo(() => {
     if (loading && sessions === null) {
@@ -242,15 +255,26 @@ export function ChatSessionList({
         </Button>
       </div>
 
-      <Button
-        outlined
-        size="sm"
-        onClick={startNew}
-        prefix={<MessageSquarePlus />}
-        className="mx-2 mb-2 justify-center"
-      >
-        {t.sessions.newChat}
-      </Button>
+      <div className="mx-2 mb-2 grid grid-cols-2 gap-2">
+        <Button
+          outlined
+          size="sm"
+          onClick={startNew}
+          prefix={<MessageSquarePlus />}
+          className="min-w-0 justify-center"
+        >
+          <span className="truncate">{t.sessions.newChat}</span>
+        </Button>
+        <Button
+          outlined
+          size="sm"
+          onClick={openSearch}
+          prefix={<Search />}
+          className="min-w-0 justify-center"
+        >
+          <span className="truncate">{compactSearchLabel(t.common.search)}</span>
+        </Button>
+      </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-1 pb-1">
         {content}

@@ -5,7 +5,7 @@ import {
   useCallback,
   useRef,
 } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -665,6 +665,30 @@ type SessionsView = "list" | "overview";
 
 const PAGE_SIZE = 20;
 
+function stripSnippetMarkers(snippet: string): string {
+  return snippet.replace(/>>>|<<</g, "").replace(/\s+/g, " ").trim();
+}
+
+function searchResultToSession(result: SessionSearchResult): SessionInfo {
+  const ts = result.session_started ?? result.started_at ?? Date.now() / 1000;
+  return {
+    id: result.id ?? result.session_id,
+    source: result.source ?? null,
+    model: result.model ?? null,
+    title: result.title ?? null,
+    started_at: result.started_at ?? ts,
+    ended_at: result.ended_at ?? null,
+    last_active: result.last_active ?? ts,
+    is_active: result.is_active ?? false,
+    message_count: result.message_count ?? 0,
+    tool_call_count: result.tool_call_count ?? 0,
+    input_tokens: result.input_tokens ?? 0,
+    output_tokens: result.output_tokens ?? 0,
+    preview: (result.preview ?? stripSnippetMarkers(result.snippet)) || null,
+    parent_session_id: result.parent_session_id ?? null,
+  };
+}
+
 function SessionsPagination({
   className,
   compact = false,
@@ -714,6 +738,7 @@ function SessionsPagination({
 }
 
 export default function SessionsPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [sessions, setSessions] = useState<SessionInfo[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(0);
@@ -725,6 +750,7 @@ export default function SessionsPage() {
   >(null);
   const [searching, setSearching] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout>>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
   const logScrollRef = useRef<HTMLPreElement | null>(null);
   const [status, setStatus] = useState<StatusResponse | null>(null);
   const [overviewSessions, setOverviewSessions] = useState<SessionInfo[]>([]);
@@ -914,6 +940,23 @@ export default function SessionsPage() {
     [clearSelection],
   );
 
+  useEffect(() => {
+    if (searchParams.get("focusSearch") !== "1") return;
+    setView("list");
+    const focusTimer = window.setTimeout(() => {
+      searchInputRef.current?.focus();
+    }, 0);
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete("focusSearch");
+        return next;
+      },
+      { replace: true },
+    );
+    return () => window.clearTimeout(focusTimer);
+  }, [searchParams, setSearchParams]);
+
   // Debounced FTS search
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
@@ -944,6 +987,14 @@ export default function SessionsPage() {
         try {
           await api.deleteSession(id);
           setSessions((prev) => prev.filter((s) => s.id !== id));
+          setSearchResults((prev) =>
+            prev
+              ? prev.filter(
+                  (r) =>
+                    (r.id ?? r.session_id) !== id && r.lineage_root !== id,
+                )
+              : prev,
+          );
           setTotal((prev) => prev - 1);
           if (expandedId === id) setExpandedId(null);
           // Drop the deleted ID from any active bulk-select set — it
@@ -1052,6 +1103,15 @@ export default function SessionsPage() {
       // from later pages render in place.
       const deletedSet = new Set(ids);
       setSessions((prev) => prev.filter((s) => !deletedSet.has(s.id)));
+      setSearchResults((prev) =>
+        prev
+          ? prev.filter(
+              (r) =>
+                !deletedSet.has(r.id ?? r.session_id) &&
+                !deletedSet.has(r.lineage_root ?? ""),
+            )
+          : prev,
+      );
       setTotal((prev) => Math.max(0, prev - resp.deleted));
       if (expandedId && deletedSet.has(expandedId)) setExpandedId(null);
       clearSelection();
@@ -1120,6 +1180,13 @@ export default function SessionsPage() {
         setOverviewSessions((prev) =>
           prev.map((s) => (s.id === id ? { ...s, title } : s)),
         );
+        setSearchResults((prev) =>
+          prev
+            ? prev.map((r) =>
+                (r.id ?? r.session_id) === id ? { ...r, title } : r,
+              )
+            : prev,
+        );
         showToast("Session renamed", "success");
         loadStats();
       } catch {
@@ -1179,23 +1246,24 @@ export default function SessionsPage() {
     }
   }, [pruneDays, showToast, loadSessions, loadStats]);
 
-  const pendingSession = sessionDelete.pendingId
-    ? sessions.find((s) => s.id === sessionDelete.pendingId)
-    : null;
-
   // Build snippet map from search results (session_id → snippet)
   const snippetMap = new Map<string, string>();
   if (searchResults) {
     for (const r of searchResults) {
-      snippetMap.set(r.session_id, r.snippet);
+      snippetMap.set(r.id ?? r.session_id, r.snippet);
     }
   }
 
-  // When searching, filter sessions to those with FTS matches;
-  // when not searching, show all sessions
+  // When searching, render the actual FTS result rows. They may point to
+  // sessions outside the current paginated page, so filtering `sessions`
+  // would silently hide valid matches.
   const filtered = searchResults
-    ? sessions.filter((s) => snippetMap.has(s.id))
+    ? searchResults.map(searchResultToSession)
     : sessions;
+
+  const pendingSession = sessionDelete.pendingId
+    ? filtered.find((s) => s.id === sessionDelete.pendingId)
+    : null;
 
   const platformEntries = status
     ? Object.entries(status.gateway_platforms ?? {})
@@ -1492,6 +1560,7 @@ export default function SessionsPage() {
                   <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
                 )}
                 <Input
+                  ref={searchInputRef}
                   placeholder={t.sessions.searchPlaceholder}
                   value={search}
                   onChange={(e) => updateSearch(e.target.value)}
