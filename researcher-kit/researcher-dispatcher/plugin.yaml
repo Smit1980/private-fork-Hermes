@@ -1,0 +1,7 @@
+name: researcher-dispatcher
+version: 1.0.0
+description: Routes research work from the default Hermes profile to the dedicated researcher, critic, and copywriter profiles.
+author: Local
+kind: backend
+provides_tools:
+  - handoff_to_specialist
