@@ -145,3 +145,12 @@ hermes_denis_profile_files/
 hermes_denis_profile_files.zip
 design/
 build/smith-overlay/
+
+# Local encrypted Hermes backup state and generated recovery archives.
+HermesEncryptedBackup/
+*.zip.aes
+*.zip.aes.part*
+# Local build/cache artifacts from Hermes maintenance.
+web/*.tgz
+scripts/*.bak-*
+build/
