@@ -1,0 +1,67 @@
+_config_version: 33
+model:
+  default: gpt-5.6-sol
+  provider: openai-codex
+  api_mode: codex_responses
+agent:
+  max_turns: 60
+  api_max_retries: 1
+  disabled_toolsets:
+    - computer_use
+    - delegation
+    - session_search
+    - code_execution
+    - tts
+    - skills
+terminal:
+  cwd: H:\Мой диск\Все про меня\07_Hermes_Next\researcher
+browser:
+  allow_private_urls: false
+  auto_local_for_private_urls: false
+max_concurrent_sessions: 2
+group_sessions_per_user: true
+streaming:
+  enabled: true
+memory:
+  memory_enabled: true
+  user_profile_enabled: true
+  write_approval: true
+  memory_char_limit: 4000
+  user_char_limit: 2500
+approvals:
+  mode: manual
+  cron_mode: deny
+  mcp_reload_confirm: true
+security:
+  allow_private_urls: false
+  redact_secrets: true
+skills:
+  write_approval: true
+auxiliary:
+  approval:
+    provider: minimax
+    model: MiniMax-M2.7
+  title_generation:
+    provider: minimax
+    model: MiniMax-M2.7
+  skills_hub:
+    provider: minimax
+    model: MiniMax-M2.7
+  memory_query_rewrite:
+    provider: minimax
+    model: MiniMax-M2.7
+  goal_judge:
+    provider: minimax
+    model: MiniMax-M2.7
+  compression:
+    provider: minimax
+    model: MiniMax-M3
+  web_extract:
+    provider: minimax
+    model: MiniMax-M3
+  vision:
+    provider: openai-codex
+    model: gpt-5.6-terra
+fallback_model:
+  provider: minimax
+  model: MiniMax-M3

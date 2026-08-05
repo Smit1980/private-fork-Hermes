@@ -1,0 +1,147 @@
+{
+  "course": "Hermes Agent for beginners",
+  "source_session": "20260727_142247_09676a",
+  "extracted_at": "2026-07-27T22:00:32+03:00",
+  "lessons": [
+    {
+      "number": 1,
+      "title": "Структура курса: что мы собираем и как не потеряться",
+      "source_url": "https://app.airoom.club/courses/hermes-agent-dlya-novichkov-v2/lessons/00a-karta-kursa",
+      "file": "lessons/01_00a-karta-kursa.md",
+      "snapshot_characters": 3447
+    },
+    {
+      "number": 2,
+      "title": "Словарь: VPS, Git, SSH и другие страшные слова",
+      "source_url": "https://app.airoom.club/courses/hermes-agent-dlya-novichkov-v2/lessons/00b-slovar-terminov",
+      "file": "lessons/02_00b-slovar-terminov.md",
+      "snapshot_characters": 5542
+    },
+    {
+      "number": 3,
+      "title": "Что купить и установить перед стартом",
+      "source_url": "https://app.airoom.club/courses/hermes-agent-dlya-novichkov-v2/lessons/01-what-to-buy",
+      "file": "lessons/03_01-what-to-buy.md",
+      "snapshot_characters": 5751
+    },
+    {
+      "number": 4,
+      "title": "Безопасность до старта: секреты, пароли, 2FA",
+      "source_url": "https://app.airoom.club/courses/hermes-agent-dlya-novichkov-v2/lessons/02-security-first",
+      "file": "lessons/04_02-security-first.md",
+      "snapshot_characters": 6937
+    },
+    {
+      "number": 5,
+      "title": "Локальное рабочее место: Codex Desktop",
+      "source_url": "https://app.airoom.club/courses/hermes-agent-dlya-novichkov-v2/lessons/03-local-workspace",
+      "file": "lessons/05_03-local-workspace.md",
+      "snapshot_characters": 13020
+    },
+    {
+      "number": 6,
+      "title": "Как правильно ставить задачи в Codex",
+      "source_url": "https://app.airoom.club/courses/hermes-agent-dlya-novichkov-v2/lessons/kak-pravilno-stavit-zadachi-v-codex",
+      "file": "lessons/06_kak-pravilno-stavit-zadachi-v-codex.md",
+      "snapshot_characters": 5453
+    },
+    {
+      "number": 7,
+      "title": "Какой сервер выбрать: из РФ и не из РФ",
+      "source_url": "https://app.airoom.club/courses/hermes-agent-dlya-novichkov-v2/lessons/04-vps-intake",
+      "file": "lessons/07_04-vps-intake.md",
+      "snapshot_characters": 11110
+    },
+    {
+      "number": 8,
+      "title": "Настраиваем сервер через Codex: подключение и защита",
+      "source_url": "https://app.airoom.club/courses/hermes-agent-dlya-novichkov-v2/lessons/05-ai-vps-bootstrap",
+      "file": "lessons/08_05-ai-vps-bootstrap.md",
+      "snapshot_characters": 6922
+    },
+    {
+      "number": 9,
+      "title": "Ставим Hermes на сервер через Codex",
+      "source_url": "https://app.airoom.club/courses/hermes-agent-dlya-novichkov-v2/lessons/07-server-hermes-install",
+      "file": "lessons/09_07-server-hermes-install.md",
+      "snapshot_characters": 8602
+    },
+    {
+      "number": 10,
+      "title": "Telegram-бот: как общаться со своим агентом",
+      "source_url": "https://app.airoom.club/courses/hermes-agent-dlya-novichkov-v2/lessons/08-telegram-bot",
+      "file": "lessons/10_08-telegram-bot.md",
+      "snapshot_characters": 10584
+    },
+    {
+      "number": 11,
+      "title": "Git и порядок на сервере: история, бэкап, автообновление",
+      "source_url": "https://app.airoom.club/courses/hermes-agent-dlya-novichkov-v2/lessons/10-git-sync-vps",
+      "file": "lessons/11_10-git-sync-vps.md",
+      "snapshot_characters": 4923
+    },
+    {
+      "number": 12,
+      "title": "Личный ассистент на Hermes",
+      "source_url": "https://app.airoom.club/courses/hermes-agent-dlya-novichkov-v2/lessons/11-personal-assistant",
+      "file": "lessons/12_11-personal-assistant.md",
+      "snapshot_characters": 10625
+    },
+    {
+      "number": 13,
+      "title": "Продумываем агента под свои задачи",
+      "source_url": "https://app.airoom.club/courses/hermes-agent-dlya-novichkov-v2/lessons/12-task-analysis",
+      "file": "lessons/13_12-task-analysis.md",
+      "snapshot_characters": 7820
+    },
+    {
+      "number": 14,
+      "title": "Собери любого агента под свою роль: на примере агента-финансиста",
+      "source_url": "https://app.airoom.club/courses/hermes-agent-dlya-novichkov-v2/lessons/13-agent-template",
+      "file": "lessons/14_13-agent-template.md",
+      "snapshot_characters": 12296
+    },
+    {
+      "number": 15,
+      "title": "Проверяем и улучшаем агента на практике",
+      "source_url": "https://app.airoom.club/courses/hermes-agent-dlya-novichkov-v2/lessons/14-test-improve",
+      "file": "lessons/15_14-test-improve.md",
+      "snapshot_characters": 6646
+    },
+    {
+      "number": 16,
+      "title": "Безопасность агента: права, границы, защита от подмены",
+      "source_url": "https://app.airoom.club/courses/hermes-agent-dlya-novichkov-v2/lessons/15-agent-security",
+      "file": "lessons/16_15-agent-security.md",
+      "snapshot_characters": 8567
+    },
+    {
+      "number": 17,
+      "title": "Коннекторы: подключаем агенту Notion, календарь и другие инструменты",
+      "source_url": "https://app.airoom.club/courses/hermes-agent-dlya-novichkov-v2/lessons/16-connectors",
+      "file": "lessons/17_16-connectors.md",
+      "snapshot_characters": 5378
+    },
+    {
+      "number": 18,
+      "title": "Голосовой ввод через Groq",
+      "source_url": "https://app.airoom.club/courses/hermes-agent-dlya-novichkov-v2/lessons/17-voice-groq",
+      "file": "lessons/18_17-voice-groq.md",
+      "snapshot_characters": 10082
+    },
+    {
+      "number": 19,
+      "title": "Память агента: чтобы помнил тебя и контекст",
+      "source_url": "https://app.airoom.club/courses/hermes-agent-dlya-novichkov-v2/lessons/18-agent-memory",
+      "file": "lessons/19_18-agent-memory.md",
+      "snapshot_characters": 7219
+    },
+    {
+      "number": 20,
+      "title": "Что делать, если агент сломался: диагностика и ремонт",
+      "source_url": "https://app.airoom.club/courses/hermes-agent-dlya-novichkov-v2/lessons/19-debugging",
+      "file": "lessons/20_19-debugging.md",
+      "snapshot_characters": 7113
+    }
+  ]
+}

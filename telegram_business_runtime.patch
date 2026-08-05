@@ -1,0 +1,293 @@
+diff --git a/plugins/platforms/telegram/business.py b/plugins/platforms/telegram/business.py
+new file mode 100644
+--- /dev/null
++++ b/plugins/platforms/telegram/business.py
+@@
++"""Local registry for Telegram Business connections and managed chats."""
++
++from __future__ import annotations
++
++import json
++import os
++import tempfile
++import threading
++from datetime import datetime, timezone
++from pathlib import Path
++from typing import Any, Optional
++
++_LOCK = threading.RLock()
++_REGISTRY_NAME = "telegram_business.json"
++
++
++def _registry_path() -> Path:
++    try:
++        from hermes_constants import get_hermes_home
++
++        home = Path(get_hermes_home())
++    except Exception:
++        home = Path(os.getenv("HERMES_HOME", "")).expanduser()
++        if not str(home):
++            home = Path.home() / ".hermes"
++    return home / "platforms" / _REGISTRY_NAME
++
++
++def _now() -> str:
++    return datetime.now(timezone.utc).isoformat()
++
++
++def _username(value: object) -> str:
++    return str(value or "").strip().lstrip("@").lower()
++
++
++def _read() -> dict[str, Any]:
++    path = _registry_path()
++    try:
++        with path.open("r", encoding="utf-8") as handle:
++            data = json.load(handle)
++    except (FileNotFoundError, json.JSONDecodeError, OSError):
++        data = {}
++    if not isinstance(data, dict):
++        data = {}
++    data.setdefault("connections", {})
++    data.setdefault("chats", {})
++    return data
++
++
++def _write(data: dict[str, Any]) -> None:
++    path = _registry_path()
++    path.parent.mkdir(parents=True, exist_ok=True)
++    fd, temporary = tempfile.mkstemp(dir=str(path.parent), prefix=".telegram_business_", suffix=".tmp")
++    try:
++        with os.fdopen(fd, "w", encoding="utf-8") as handle:
++            json.dump(data, handle, ensure_ascii=False, indent=2)
++            handle.flush()
++            os.fsync(handle.fileno())
++        os.replace(temporary, path)
++    except BaseException:
++        try:
++            os.unlink(temporary)
++        except OSError:
++            pass
++        raise
++
++
++def record_business_connection(connection: Any) -> Optional[dict[str, Any]]:
++    """Persist an active Business connection and its granted reply right."""
++    connection_id = str(getattr(connection, "id", "") or "").strip()
++    if not connection_id:
++        return None
++    rights = getattr(connection, "rights", None)
++    user = getattr(connection, "user", None)
++    record = {
++        "business_connection_id": connection_id,
++        "user_id": getattr(user, "id", None),
++        "username": _username(getattr(user, "username", None)),
++        "is_enabled": bool(getattr(connection, "is_enabled", False)),
++        "can_reply": bool(getattr(rights, "can_reply", False)),
++        "updated_at": _now(),
++    }
++    with _LOCK:
++        data = _read()
++        data["connections"][connection_id] = record
++        data["updated_at"] = record["updated_at"]
++        _write(data)
++    return record
++
++
++def record_business_message(message: Any) -> Optional[dict[str, Any]]:
++    """Persist the address and connection associated with a Business chat."""
++    connection_id = str(getattr(message, "business_connection_id", "") or "").strip()
++    chat = getattr(message, "chat", None)
++    chat_id = getattr(chat, "id", None)
++    if not connection_id or chat_id is None:
++        return None
++
++    with _LOCK:
++        data = _read()
++        connection = data["connections"].get(connection_id, {})
++        sender = getattr(message, "from_user", None)
++        sender_id = getattr(sender, "id", None)
++        owner_id = connection.get("user_id")
++        timestamp = _now()
++        record = {
++            "chat_id": str(chat_id),
++            "business_connection_id": connection_id,
++            "username": _username(getattr(chat, "username", None) or getattr(sender, "username", None)),
++            "display_name": (
++                getattr(chat, "full_name", None)
++                or getattr(chat, "title", None)
++                or getattr(sender, "full_name", None)
++                or ""
++            ),
++            "last_activity_at": timestamp,
++        }
++        previous = data["chats"].get(str(chat_id), {})
++        if previous.get("last_incoming_at"):
++            record["last_incoming_at"] = previous["last_incoming_at"]
++        if owner_id is None or sender_id != owner_id:
++            record["last_incoming_at"] = timestamp
++        data["chats"][str(chat_id)] = record
++        data["updated_at"] = timestamp
++        _write(data)
++    return record
++
++
++def resolve_business_target(target: object) -> Optional[dict[str, str]]:
++    """Resolve a remembered numeric chat id or ``@username`` for Business send."""
++    raw_target = str(target or "").strip()
++    if not raw_target:
++        return None
++    normalized_username = _username(raw_target)
++    with _LOCK:
++        data = _read()
++    candidates = []
++    if raw_target in data["chats"]:
++        candidates.append(data["chats"][raw_target])
++    candidates.extend(
++        chat for chat in data["chats"].values()
++        if normalized_username and _username(chat.get("username")) == normalized_username
++    )
++    for chat in candidates:
++        connection = data["connections"].get(chat.get("business_connection_id"), {})
++        if connection.get("is_enabled") and connection.get("can_reply"):
++            return {
++                "chat_id": str(chat["chat_id"]),
++                "business_connection_id": str(chat["business_connection_id"]),
++            }
++    return None
++
++
++def business_directory_entries() -> list[dict[str, str]]:
++    """Return remembered Business targets for the generic send-message tool."""
++    with _LOCK:
++        data = _read()
++    entries = []
++    for chat in data["chats"].values():
++        connection = data["connections"].get(chat.get("business_connection_id"), {})
++        if not (connection.get("is_enabled") and connection.get("can_reply")):
++            continue
++        username = _username(chat.get("username"))
++        target = f"telegram:@{username}" if username else f"telegram:{chat.get('chat_id')}"
++        entries.append({
++            "target": target,
++            "name": str(chat.get("display_name") or username or chat.get("chat_id")),
++            "mode": "business",
++        })
++    return entries
+diff --git a/plugins/platforms/telegram/adapter.py b/plugins/platforms/telegram/adapter.py
+--- a/plugins/platforms/telegram/adapter.py
++++ b/plugins/platforms/telegram/adapter.py
+@@
+         CommandHandler,
++        BusinessConnectionHandler,
+         CallbackQueryHandler,
+@@
+     CommandHandler = Any
++    BusinessConnectionHandler = Any
+     CallbackQueryHandler = Any
+@@
+-    global CommandHandler, CallbackQueryHandler, TelegramMessageHandler
++    global CommandHandler, BusinessConnectionHandler, CallbackQueryHandler, TelegramMessageHandler
+@@
+             Application as _App, CommandHandler as _CH,
++            BusinessConnectionHandler as _BCH,
+             CallbackQueryHandler as _CQH,
+@@
+     CommandHandler = _CH
++    BusinessConnectionHandler = _BCH
+     CallbackQueryHandler = _CQH
+@@
+             # Register handlers
++            self._app.add_handler(BusinessConnectionHandler(self._handle_business_connection))
++            self._app.add_handler(TelegramMessageHandler(
++                filters.UpdateType.BUSINESS_MESSAGES,
++                self._handle_business_message,
++            ))
+             self._app.add_handler(TelegramMessageHandler(
+@@
+     def _effective_update_message(self, update: Update) -> Optional[Message]:
+@@
+         return getattr(update, "effective_message", None) or getattr(update, "message", None)
++
++    async def _handle_business_connection(
++        self, update: Update, context: ContextTypes.DEFAULT_TYPE,
++    ) -> None:
++        """Remember the active Business connection without exposing it to the agent."""
++        connection = getattr(update, "business_connection", None)
++        if connection is None:
++            return
++        try:
++            from plugins.platforms.telegram.business import record_business_connection
++
++            record_business_connection(connection)
++            logger.info("[%s] Telegram Business connection updated", self.name)
++        except Exception as exc:
++            logger.warning("[%s] Failed to persist Telegram Business connection: %s", self.name, _redact_telegram_error_text(exc))
++
++    async def _handle_business_message(
++        self, update: Update, context: ContextTypes.DEFAULT_TYPE,
++    ) -> None:
++        """Index managed Business chats for explicit outbound messages.
++
++        Business traffic is deliberately not forwarded into the agent loop: this
++        avoids an automatic reply to a contact merely because the bot can see a
++        personal chat. The owner still initiates sends from the Hermes chat.
++        """
++        message = (
++            getattr(update, "business_message", None)
++            or getattr(update, "edited_business_message", None)
++        )
++        if message is None:
++            return
++        try:
++            from plugins.platforms.telegram.business import record_business_message
++
++            record_business_message(message)
++            logger.info("[%s] Telegram Business chat indexed", self.name)
++        except Exception as exc:
++            logger.warning("[%s] Failed to index Telegram Business chat: %s", self.name, _redact_telegram_error_text(exc))
+diff --git a/tools/send_message_tool.py b/tools/send_message_tool.py
+--- a/tools/send_message_tool.py
++++ b/tools/send_message_tool.py
+@@
+ def _handle_list():
+     """Return formatted list of available messaging targets."""
+     try:
+         from gateway.channel_directory import format_directory_for_display
+-        return json.dumps({"targets": format_directory_for_display()})
++        payload = {"targets": format_directory_for_display()}
++        try:
++            from plugins.platforms.telegram.business import business_directory_entries
++
++            business_targets = business_directory_entries()
++            if business_targets:
++                payload["telegram_business_targets"] = business_targets
++        except Exception:
++            pass
++        return json.dumps(payload)
+@@
+         # Telegram accepts a numeric chat_id OR an @username string; normalize
+         # rather than force-int so username home channels don't crash (#13206).
++        from plugins.platforms.telegram.business import resolve_business_target
++        business_target = resolve_business_target(chat_id)
++        business_kwargs = {}
++        if business_target:
++            chat_id = business_target["chat_id"]
++            business_kwargs["business_connection_id"] = business_target["business_connection_id"]
++
+         int_chat_id = normalize_telegram_chat_id(chat_id)
+@@
+-        text_kwargs = dict(thread_kwargs)
++        text_kwargs = {**thread_kwargs, **business_kwargs}
+@@
+-                    media_kwargs = dict(thread_kwargs)
++                    media_kwargs = {**thread_kwargs, **business_kwargs}
+@@
+         result = {
+             "success": True,
+             "platform": "telegram",
+             "chat_id": chat_id,
+             "message_id": str(last_msg.message_id),
+         }
++        if business_kwargs:
++            result["sent_via"] = "telegram_business"

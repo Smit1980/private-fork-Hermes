@@ -47,6 +47,26 @@ def _read() -> dict[str, Any]:
     for key in ("pending", "running", "completed"):
         if not isinstance(data.get(key), list):
             data[key] = []
+
+    # Hermes builds prior to the queue worker used one flat ``tasks`` list.
+    # Fold it into the state-machine lists once, preserving every task.
+    legacy_tasks = data.get("tasks")
+    if isinstance(legacy_tasks, list):
+        known_ids = {
+            str(task.get("id"))
+            for key in ("pending", "running", "completed")
+            for task in data[key]
+            if isinstance(task, dict)
+        }
+        for task in legacy_tasks:
+            if not isinstance(task, dict) or str(task.get("id")) in known_ids:
+                continue
+            status = task.get("status")
+            target = "pending" if status == "pending" else "running" if status == "running" else "completed"
+            data[target].append(task)
+            known_ids.add(str(task.get("id")))
+        data.pop("tasks", None)
+        data.pop("running_task_ids", None)
     return data
 
 
@@ -89,6 +109,19 @@ def enqueue(agent_id: str, agent_name: str, prompt: str, template: str = "") -> 
     return task
 
 
+def attach_kanban_task(task_id: str, kanban_task_id: str | None) -> None:
+    """Store the Kanban card id created for a Smith task."""
+
+    def _mutate(data: dict[str, Any]) -> None:
+        for bucket in ("pending", "running", "completed"):
+            for task in data[bucket]:
+                if task.get("id") == task_id:
+                    task["kanban_task_id"] = kanban_task_id
+                    return
+
+    _with_state_lock(_mutate)
+
+
 def dequeue() -> Optional[dict[str, Any]]:
     def _mutate(data: dict[str, Any]) -> Optional[dict[str, Any]]:
         if not data["pending"]:
@@ -118,6 +151,22 @@ def complete(task_id: str, result: str, success: bool = True) -> None:
                 break
 
     _with_state_lock(_mutate)
+
+
+def _sync_kanban_completion(task: dict[str, Any], result: str, success: bool) -> None:
+    """Reflect a successful Smith result in its linked Kanban card."""
+    card_id = task.get("kanban_task_id")
+    if not success or not card_id:
+        return
+    try:
+        from hermes_cli import kanban_db
+        conn = kanban_db.connect(board="smith")
+        try:
+            kanban_db.complete_task(conn, str(card_id), result=result)
+        finally:
+            conn.close()
+    except Exception:
+        logger.exception("Smith: could not complete linked Kanban task %s", card_id)
 
 
 def requeue_stale_running(max_age_seconds: int = 300) -> int:
@@ -237,13 +286,18 @@ def process_next_task(task_runner: Optional[Callable[[dict[str, Any]], tuple[boo
         result = f"{type(exc).__name__}: {exc}"
 
     complete(str(task.get("id") or ""), result, success=success)
+    _sync_kanban_completion(task, result, success)
     return True
 
 
 def get_stats() -> dict[str, Any]:
     data = _read()
     now = time.time()
-    active = data["running"] + data["pending"][:5]
+    recent = sorted(
+        data["pending"] + data["running"] + data["completed"],
+        key=lambda task: float(task.get("completed_at") or task.get("started_at") or task.get("created_at") or 0),
+        reverse=True,
+    )[:6]
     return {
         "pending": len(data["pending"]),
         "running": len(data["running"]),
@@ -258,8 +312,8 @@ def get_stats() -> dict[str, Any]:
                 "agent_name": task.get("agent_name", ""),
                 "template": task.get("template", ""),
                 "status": task.get("status", ""),
-                "result": (task.get("result") or "")[:200] if task.get("result") else None,
+                "result": (task.get("result") or "")[:600] if task.get("result") else None,
             }
-            for task in active
+            for task in recent
         ],
     }

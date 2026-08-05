@@ -1,0 +1,151 @@
+from __future__ import annotations
+
+import hashlib
+import hmac
+import json
+import os
+import time
+from pathlib import Path
+from urllib.parse import parse_qsl
+
+from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi.responses import FileResponse
+from pydantic import BaseModel
+
+APP_DIR = Path(__file__).resolve().parent.parent / "miniapp" / "smith"
+HERMES_HOME = Path(os.environ.get("HERMES_HOME", Path.home() / "AppData" / "Local" / "hermes"))
+
+
+def load_env():
+    path = HERMES_HOME / ".env"
+    if not path.is_file():
+        return
+    for raw in path.read_text(encoding="utf-8", errors="ignore").splitlines():
+        line = raw.strip()
+        if line and not line.startswith("#") and "=" in line:
+            key, value = line.split("=", 1)
+            os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
+
+
+load_env()
+BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
+app = FastAPI(title="Smith Mini App", docs_url=None, redoc_url=None)
+
+
+class DelegateBody(BaseModel):
+    agent: str
+    prompt: str
+    template: str = ""
+
+
+AGENTS = [
+    {"id": "assistant", "name": "Личный помощник", "role": "Операционный центр", "icon": "◆"},
+    {"id": "researcher", "name": "Исследователь", "role": "Глубокий поиск", "icon": "◈"},
+    {"id": "copywriter", "name": "Копирайтер", "role": "Тексты и упаковка", "icon": "✦"},
+    {"id": "secretary", "name": "Секретарь", "role": "Протоколы и поручения", "icon": "▤"},
+]
+
+
+def local_request(request: Request) -> bool:
+    # A tunnel reaches this process through localhost too. Treat the request as
+    # a development preview only when no reverse-proxy forwarding headers exist.
+    forwarded = request.headers.get("x-forwarded-for") or request.headers.get("x-forwarded-proto")
+    return bool(
+        request.client
+        and request.client.host in {"127.0.0.1", "::1", "localhost"}
+        and not forwarded
+    )
+
+
+def telegram_user(raw: str) -> dict:
+    if not BOT_TOKEN:
+        raise HTTPException(status_code=503, detail="Telegram bot token is not configured")
+    pairs = dict(parse_qsl(raw, keep_blank_values=True))
+    supplied_hash = pairs.pop("hash", "")
+    auth_date = int(pairs.get("auth_date", "0") or 0)
+    if not supplied_hash or not auth_date or abs(time.time() - auth_date) > 86400:
+        raise HTTPException(status_code=401, detail="Telegram session expired")
+    check = "\n".join(f"{key}={value}" for key, value in sorted(pairs.items()))
+    secret = hmac.new(b"WebAppData", BOT_TOKEN.encode(), hashlib.sha256).digest()
+    expected = hmac.new(secret, check.encode(), hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(expected, supplied_hash):
+        raise HTTPException(status_code=401, detail="Telegram session verification failed")
+    try:
+        return json.loads(pairs.get("user", "{}"))
+    except json.JSONDecodeError:
+        return {}
+
+
+def principal(request: Request, init_data: str | None) -> dict:
+    if local_request(request) and not init_data:
+        return {"first_name": "Локальный просмотр"}
+    if not init_data:
+        raise HTTPException(status_code=401, detail="Open this page from Telegram")
+    return telegram_user(init_data)
+
+
+def kanban_counts() -> dict:
+    try:
+        from hermes_cli import kanban_db
+        conn = kanban_db.connect(board="smith")
+        try:
+            tasks = kanban_db.list_tasks(conn, include_archived=False)
+        finally:
+            conn.close()
+        result = {}
+        for task in tasks:
+            result[task.status] = result.get(task.status, 0) + 1
+        return result
+    except Exception:
+        return {}
+
+
+def mirror_to_kanban(task: dict, agent: dict, prompt: str, template: str) -> str | None:
+    from hermes_cli import kanban_db
+    kanban_db.create_board("smith", name="Смит", description="Входящие поручения оркестратора Смита", icon="brain", color="#34d399")
+    conn = kanban_db.connect(board="smith")
+    try:
+        return kanban_db.create_task(
+            conn, title=template or prompt[:120], body=task["prompt"],
+            assignee=agent["id"], created_by="smith-miniapp",
+            workspace_kind="scratch", triage=True,
+            idempotency_key=f"smith:{task['id']}", skills=[agent["id"]], board="smith",
+        )
+    finally:
+        conn.close()
+
+
+@app.get("/health")
+async def health():
+    return {"ok": True}
+
+
+@app.get("/api/status")
+async def status(request: Request, x_telegram_init_data: str | None = Header(default=None)):
+    user = principal(request, x_telegram_init_data)
+    from hermes_cli.smith_queue import get_stats
+    return {"user": {"name": user.get("first_name") or "Пользователь"}, "agents": AGENTS, "queue": get_stats(), "kanban": kanban_counts()}
+
+
+@app.post("/api/delegate")
+async def delegate(body: DelegateBody, request: Request, x_telegram_init_data: str | None = Header(default=None)):
+    principal(request, x_telegram_init_data)
+    agent = next((item for item in AGENTS if item["id"] == body.agent), None)
+    prompt = body.prompt.strip()
+    if not agent or not prompt:
+        raise HTTPException(status_code=400, detail="Выбери агента и опиши задачу")
+    from hermes_cli.smith_queue import enqueue
+    full_prompt = "Ты - " + agent["name"] + " (" + agent["role"] + ").\n\nЗадача: " + prompt + "\n\nОтветь по-русски, коротко и по делу."
+    task = enqueue(agent["id"], agent["name"], full_prompt, body.template.strip())
+    card_id = mirror_to_kanban(task, agent, prompt, body.template.strip())
+    return {"ok": True, "message": "Задача отправлена " + agent["name"] + " и добавлена на доску Смита.", "task_id": task["id"], "kanban_task_id": card_id}
+
+
+@app.get("/")
+async def index():
+    return FileResponse(APP_DIR / "index.html", headers={"Cache-Control": "no-store"})
+
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="127.0.0.1", port=9120, log_level="warning")

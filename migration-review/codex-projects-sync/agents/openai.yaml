@@ -1,0 +1,7 @@
+interface:
+  display_name: "Codex Projects Sync"
+  short_description: "Список и продолжение проектов Codex"
+  default_prompt: "Use $codex-projects-sync to list current Codex projects and choose how to continue one from Hermes."
+
+policy:
+  allow_implicit_invocation: true

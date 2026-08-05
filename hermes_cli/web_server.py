@@ -141,37 +141,34 @@ def _start_desktop_cron_ticker(stop_event: "threading.Event", interval: int = 60
 
 
 def _start_smith_queue_processor(stop_event: "threading.Event", interval: float = 2.0) -> None:
-    """Drain Smith dashboard tasks in the background.
-
-    The Smith page already enqueues work and shows queue metrics, but older
-    builds never started a worker, so tasks moved to ``running`` and stayed
-    there forever. This lightweight processor revives stale jobs and executes
-    one task at a time through normal agent runs.
-    """
+    """Drain Smith dashboard tasks in the background, one at a time."""
     from hermes_cli import smith_queue
 
-    if not smith_queue.acquire_worker_lock():
-        _log.info("Smith queue worker already active in another process")
-        return
-
-    _log.info("Smith queue processor started")
-    try:
-        while not stop_event.is_set():
-            try:
-                smith_queue.acquire_worker_lock()
-                repaired = smith_queue.requeue_stale_running()
-                if repaired:
-                    _log.warning("Smith queue repaired %d stale task(s)", repaired)
-                if smith_queue.process_next_task():
-                    continue
-            except Exception:
-                _log.exception("Smith queue processor iteration failed")
-
+    announced = False
+    while not stop_event.is_set():
+        if not smith_queue.acquire_worker_lock():
+            if not announced:
+                _log.info("Smith queue worker is waiting for an existing worker")
+                announced = True
             stop_event.wait(interval)
-    finally:
-        smith_queue.release_worker_lock()
-        _log.info("Smith queue processor stopped")
+            continue
 
+        _log.info("Smith queue processor started")
+        try:
+            while not stop_event.is_set():
+                try:
+                    smith_queue.acquire_worker_lock()
+                    repaired = smith_queue.requeue_stale_running()
+                    if repaired:
+                        _log.warning("Smith queue repaired %d stale task(s)", repaired)
+                    if smith_queue.process_next_task():
+                        continue
+                except Exception:
+                    _log.exception("Smith queue processor iteration failed")
+                stop_event.wait(interval)
+        finally:
+            smith_queue.release_worker_lock()
+            _log.info("Smith queue processor stopped")
 
 @asynccontextmanager
 async def _lifespan(app: "FastAPI"):
@@ -12936,12 +12933,46 @@ async def smith_delegate(request: Request):
 
     task = enqueue(agent_id, agent["name"], full_prompt, template)
 
+    # Mirror Smith intake into the durable Kanban board. Triage keeps the
+    # task visible for review instead of dispatching a worker immediately.
+    kanban_task_id = None
+    try:
+        from hermes_cli import kanban_db
+
+        board_slug = "smith"
+        kanban_db.create_board(
+            board_slug,
+            name="Смит",
+            description="Входящие поручения оркестратора Смита",
+            icon="brain",
+            color="#34d399",
+        )
+        conn = kanban_db.connect(board=board_slug)
+        try:
+            kanban_task_id = kanban_db.create_task(
+                conn,
+                title=template or prompt[:120],
+                body=full_prompt,
+                assignee=agent_id,
+                created_by="smith-dashboard",
+                workspace_kind="scratch",
+                triage=True,
+                idempotency_key=f"smith:{task['id']}",
+                skills=[agent_id],
+                board=board_slug,
+            )
+        finally:
+            conn.close()
+    except Exception:
+        _log.exception("Smith: failed to mirror task %s into Kanban", task["id"])
+
     return {
         "ok": True,
         "task_id": task["id"],
         "agent": agent["name"],
         "agent_id": agent_id,
         "prompt": full_prompt,
+        "kanban_task_id": kanban_task_id,
         "message": f"Задача #{task['id'][-6:]} поставлена в очередь для «{agent['name']}».",
     }
 

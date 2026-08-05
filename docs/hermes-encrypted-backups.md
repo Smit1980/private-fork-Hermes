@@ -1,25 +1,32 @@
-# Hermes: два ночных зашифрованных бэкапа
+﻿# Ночные резервные копии Hermes и Codex
 
-Каждую ночь запускаются два независимых задания Windows:
+Каждую ночь выполняются четыре независимые задачи:
 
-- `Hermes Encrypted GitHub Backup` в 02:00: шифрует архив и отправляет его в `Smit1980/Hermes---07-07-2026`.
-- `Hermes Encrypted Recovery Backup` в 02:20: создаёт второй шифрованный архив в `C:\Users\user\AppData\Local\HermesRecoveryBackups`.
+| Время | Задача | Назначение |
+|---|---|---|
+| 02:00 | Hermes Full Google Drive Backup | Полный AES-256/HMAC снимок Hermes в `H:\Мой диск\HermesRecoveryBackups` |
+| 02:20 | Codex Full Google Drive Backup | Полный AES-256/HMAC снимок Codex в `H:\Мой диск\CodexRecoveryBackups` |
+| 02:40 | Hermes GitHub Bootstrap Backup | Развёртываемая копия Hermes в GitHub без секретов |
+| 03:00 | Codex GitHub Bootstrap Backup | Развёртываемая копия Codex в GitHub без секретов |
 
-В архивы входят проект Hermes, пользовательская конфигурация и данные Hermes, а также локальные навыки и плагины Codex. Временные папки, сборки, кэши, виртуальные окружения и логи исключаются.
+Google Drive хранит три последних полных снимка. В них входят сессии, вложения, изображения, память и SQLite-снимки. Временный открытый payload создаётся только на время работы и удаляется при успехе или ошибке.
 
-Ключ шифрования хранится только на компьютере: `%LOCALAPPDATA%\HermesEncryptedBackup\backup.key`. Он не попадает в GitHub. Сохраните его отдельной копией: без ключа восстановить архив невозможно.
+GitHub — не архив. Он хранит текущую компактную версию для нового компьютера: исходный Hermes, инструкции, навыки, правила, плагины, автоматизации, безопасные настройки и каталог рабочих проектов Google Drive. Каждый запуск создаёт чистый снимок, без тяжёлой истории и файлов крупнее 90 МБ.
 
-Журналы: `%LOCALAPPDATA%\HermesEncryptedBackup\logs\backup.log` и `%LOCALAPPDATA%\HermesEncryptedBackup\logs\local-backup.log`.
+Не попадают в GitHub bootstrap: ключи шифрования, `.env`, `auth.json`, токены, OAuth/browser state, кэши и логи. После восстановления на другом ПК потребуется один раз войти в сервисы и добавить секреты.
 
-Проверка сценариев:
+Ключи полного бэкапа находятся только локально:
+
+- `%LOCALAPPDATA%\HermesEncryptedBackupV2\backup.key`
+- `%LOCALAPPDATA%\CodexEncryptedBackup\backup.key`
+
+Сделайте отдельную защищённую копию этих ключей в менеджере паролей или на зашифрованной флешке. Без ключа архив с Google Drive нельзя восстановить.
+
+Проверка без создания данных:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File H:\??? ????\?????? ???????\Codex\Hermes\scripts\hermes-encrypted-backup.ps1 -DryRun
-powershell -NoProfile -ExecutionPolicy Bypass -File H:\??? ????\?????? ???????\Codex\Hermes\scripts\hermes-local-encrypted-backup.ps1 -DryRun
-```
-
-Восстановление из локального архива:
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File H:\??? ????\?????? ???????\Codex\Hermes\scripts\hermes-restore-encrypted-backup.ps1 -ArchivePath "C:\Users\user\AppData\Local\HermesRecoveryBackups\hermes-local-YYYYMMDD-HHMMSS.zip.aes"
+.\scripts\nightly-encrypted-backup.ps1 -Product Hermes -Target local -DryRun
+.\scripts\nightly-encrypted-backup.ps1 -Product Codex -Target local -DryRun
+.\scripts\nightly-bootstrap-export.ps1 -Product Hermes -BackupRepoUrl 'https://github.com/Smit1980/Hermes---07-07-2026.git' -DryRun
+.\scripts\nightly-bootstrap-export.ps1 -Product Codex -BackupRepoUrl 'https://github.com/Smit1980/Codex_BAKUP_12_11_2026.git' -DryRun
 ```

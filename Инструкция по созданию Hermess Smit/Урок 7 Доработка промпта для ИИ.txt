@@ -1,0 +1,343 @@
+# AI Office Telegram Mini App MVP Plan
+
+## Summary
+
+Решение: FastAPI + React/Vite + SQLite на том же VDS, с Telegram Mini App как frontend-оболочкой и backend facade поверх Hermes/agent layer.
+
+Выбранные ответы:
+- доступ: только личный MVP по Telegram user_id allowlist;
+- интеграция: через backend facade;
+- деплой: тот же VDS;
+- стек: FastAPI + React;
+- выполнение задач: гибрид;
+- история: локальная DB.
+
+Telegram-часть должна валидировать Telegram.WebApp.initData на backend, а не доверять initDataUnsafe, согласно официальной документации Telegram Mini Apps: core.telegram.org/bots/webapps.
+
+## Stack Options
+
+Рекомендую FastAPI + React/Vite.
+
+- FastAPI + React/Vite — лучший вариант для MVP: Python backend рядом с agent/Hermes-логикой, нормальный API слой, гибкий UI для Telegram WebView.
+- Next.js fullstack — быстрее для web-only продукта, но хуже стыкуется с Python/Hermes и локальным agent runner.
+- Django + HTMX — хорошо для CRUD/истории, но менее удобно для Mini App UX с состояниями, polling, агентами и мобильным интерфейсом.
+
+DB: начать с SQLite + SQLAlchemy/Alembic. Для личного MVP достаточно. Если появятся несколько пользователей, длинные очереди и аналитика, перейти на Postgres без смены моделей.
+
+## MVP Architecture
+
+Frontend:
+- React/Vite Mini App UI.
+- Экран: список агентов, описание выбранного агента, шаблоны промптов, textarea задачи, кнопка отправки, ответ, история последних запросов.
+- Использует Telegram WebApp SDK: theme params, viewport, initData.
+- Каждый API request отправляет raw initData в header, например X-Telegram-Init-Data.
+
+Backend:
+- FastAPI REST API.
+- Проверяет Telegram initData через HMAC, auth_date TTL и allowlist Telegram user IDs.
+- Отдает каталог агентов и шаблонов.
+- Создает conversation/message/task records.
+- Для коротких задач может вернуть результат сразу.
+- Для долгих задач создает TaskRun со статусом queued/running/succeeded/failed; frontend poll-ит GET /api/tasks/{id}.
+
+Telegram Integration:
+- HTTPS через nginx на VDS.
+- Mini App запускается через BotFather menu button или inline button.
+- Backend не хранит bot token в git; token только в server env/systemd secret.
+- Не включать allow-all Telegram access.
+
+Agent Layer:
+- AgentRegistry содержит 3 агента: researcher, personal_assistant, copywriter.
+- AgentProvider interface скрывает реальный способ вызова Hermes.
+- На раннем этапе можно иметь MockAgentProvider для UI/API.
+- Для MVP-интеграции добавить HermesAgentProvider, который передает структурированный task contract в существующий Hermes skill/delegation слой.
+- Не копировать OAuth, .env, runtime DB, логи или Hermes credentials в этот репозиторий.
+
+History:
+- История хранится в локальной DB.
+- MVP показывает последние conversation/task records по текущему Telegram user.
+- Для приватности хранить только task text, agent response, статус, timestamps и минимальные metadata.
+
+## Core Data Entities
+
+User
+- id
+- telegram_id
+- username
+- first_name
+- last_name
+- language_code
+- is_allowed
+- created_at
+- last_seen_at
+
+Agent
+- id / slug: researcher, personal_assistant, copywriter
+- name
+- short_description
+- long_description
+- capabilities
+- example_tasks
+- is_active
+
+PromptTemplate
+- id
+- agent_id
+- title
+- description
+- prompt_text
+- variables_json
+- sort_order
+- is_active
+
+Conversation
+- id
+- user_id
+- agent_id
+- title
+- status
+- created_at
+- updated_at
+
+Message
+- id
+- conversation_id
+- role: user | assistant | system
+- content
+- template_id
+- created_at
+
+TaskRun
+- id
+- conversation_id
+- agent_id
+- user_message_id
+- assistant_message_id
+- status: queued | running | succeeded | failed
+- input_text
+- output_text
+- error_message
+- metadata_json
+- started_at
+- completed_at
+
+## API Shape
+
+Initial API:
+
+- GET /api/health
+- GET /api/me
+- GET /api/agents
+- GET /api/agents/{agent_id}
+- GET /api/prompt-templates?agent_id=...
+- GET /api/conversations
+- GET /api/conversations/{conversation_id}
+- POST /api/tasks
+- GET /api/tasks/{task_id}
+
+POST /api/tasks body:
+json
+{
+  "agent_id": "researcher",
+  "conversation_id": null,
+  "template_id": "quick-brief",
+  "input_text": "Собери brief по рынку AI office tools",
+  "execution_mode": "auto"
+}
+
+Response for immediate completion or queued task:
+json
+{
+  "task_id": "uuid",
+  "conversation_id": "uuid",
+  "status": "queued",
+  "output_text": null
+}
+
+## Project Structure
+
+Recommended location inside this repo:
+text
+apps/
+  ai-office/
+    backend/
+      app/
+        api/
+          routes/
+            agents.py
+            auth.py
+            conversations.py
+            prompt_templates.py
+            tasks.py
+        agents/
+          registry.py
+          provider.py
+          mock_provider.py
+          hermes_provider.py
+        core/
+          config.py
+          telegram_auth.py
+          security.py
+        db/
+          session.py
+          models.py
+          repositories.py
+        schemas/
+          agents.py
+          conversations.py
+          tasks.py
+        main.py
+      tests/
+      alembic/
+      pyproject.toml
+      README.md
+    frontend/
+      src/
+        api/
+          client.ts
+        components/
+          AgentList.tsx
+          AgentDetail.tsx
+          PromptTemplates.tsx
+          TaskComposer.tsx
+          TaskResult.tsx
+          HistoryList.tsx
+        lib/
+          telegram.ts
+        App.tsx
+        main.tsx
+        styles.css
+      package.json
+      vite.config.ts
+      index.html
+    infra/
+      nginx.ai-office.conf.example
+      ai-office-api.service.example
+docs/
+  ai-office/
+    mvp-design.md
+
+## Development Stages
+
+1. Scaffold UI/API shell  
+Create React/Vite frontend, FastAPI backend, static agent registry, mock provider, healthcheck, local dev docs.
+
+2. Telegram auth + allowlist  
+Implement backend validation for initData, map Telegram user to User, reject invalid hash, expired auth, and non-allowlisted users.
+
+3. DB + history  
+Add SQLite models, migrations, repositories, seeded agents/templates, conversation history and message persistence.
+
+4. Task execution flow  
+Add POST /api/tasks, hybrid execution, polling endpoint, loading/error states, and basic task status lifecycle.
+
+5. Hermes integration  
+Implement HermesAgentProvider behind the provider interface. Map each agent to a structured task contract:
+Researcher, Personal Assistant, Copywriter Skill.
+
+6. Telegram/VDS deployment  
+Build frontend, serve via nginx HTTPS, run FastAPI under systemd, configure BotFather Mini App URL, verify from Telegram client.
+
+7. Hardening pass  
+Add rate limits for personal use, log redaction, no-secret verification, API tests, frontend smoke test, and failure messages.
+
+## Stage 1 File/Code Plan
+
+Goal: working local prototype with UI, static agents, mock task response, no real Hermes call yet.
+
+Create backend files:
+- apps/ai-office/backend/pyproject.toml
+  - dependencies: fastapi, uvicorn, pydantic-settings, sqlalchemy, alembic, pytest, httpx.
+- apps/ai-office/backend/app/main.py
+  - create FastAPI app;
+  - include routers;
+  - expose GET /api/health.
+- apps/ai-office/backend/app/agents/registry.py
+  - define static agents: researcher, personal assistant, copywriter.
+- apps/ai-office/backend/app/agents/provider.py
+  - define AgentProvider.run(agent_id, input_text, context).
+- apps/ai-office/backend/app/agents/mock_provider.py
+  - return deterministic mock response per agent.
+- apps/ai-office/backend/app/api/routes/agents.py
+  - GET /api/agents;
+  - GET /api/agents/{agent_id}.
+- apps/ai-office/backend/app/api/routes/prompt_templates.py
+  - return static templates per agent.
+- apps/ai-office/backend/app/api/routes/tasks.py
+  - POST /api/tasks calls mock provider and returns response.
+- apps/ai-office/backend/tests/test_agents.py
+  - verifies 3 agents exist.
+- apps/ai-office/backend/tests/test_tasks.py
+  - verifies task endpoint returns mock answer.
+
+Create frontend files:
+- apps/ai-office/frontend/package.json
+  - React, Vite, TypeScript.
+- apps/ai-office/frontend/src/lib/telegram.ts
+  - read window.Telegram.WebApp;
+  - expose initData;
+  - provide dev fallback.
+- apps/ai-office/frontend/src/api/client.ts
+  - typed fetch wrapper;
+  - attaches X-Telegram-Init-Data.
+- apps/ai-office/frontend/src/App.tsx
+  - layout state: selected agent, selected template, input text, result, history.
+- apps/ai-office/frontend/src/components/AgentList.tsx
+- apps/ai-office/frontend/src/components/AgentDetail.tsx
+- apps/ai-office/frontend/src/components/PromptTemplates.tsx
+- apps/ai-office/frontend/src/components/TaskComposer.tsx
+- apps/ai-office/frontend/src/components/TaskResult.tsx
+- apps/ai-office/frontend/src/components/HistoryList.tsx
+- apps/ai-office/frontend/src/styles.css
+  - simple Telegram-native mobile layout, no complex design system.
+
+Stage 1 acceptance:
+- frontend opens locally;
+- shows 3 agents;
+- selecting agent updates description and templates;
+- user sends task;
+- backend returns mock answer;
+- last requests appear in local frontend history;
+- no secrets or .env files are created in git.
+
+## Test Plan
+
+Backend:
+- valid healthcheck;
+- agent registry returns exactly 3 active MVP agents;
+- templates filtered by agent;
+- task endpoint rejects unknown agent;
+- mock task endpoint returns stable response.
+
+Telegram auth stage:
+- valid initData accepted;
+- invalid hash rejected;
+- expired auth_date rejected;
+- non-allowlisted Telegram user rejected.
+
+DB/history stage:
+- task creates conversation if missing;
+- user and assistant messages are persisted;
+- latest conversations are returned only for current user.
+
+Frontend:
+- renders inside narrow mobile viewport;
+- handles loading, success, failed task;
+- prompt template inserts text into composer;
+- polling updates long-running task result.
+
+Deployment:
+- HTTPS Mini App URL opens from Telegram;
+- backend sees validated Telegram user;
+- service runs without root;
+- ./scripts/verify-no-secrets.sh passes before commit.
+
+## Assumptions
+
+- MVP is private and personal, not public beta.
+- No payments, no team accounts, no admin panel.
+- SQLite is acceptable for the first working prototype.
+- Hermes remains the intelligence layer; AI Office does not become a separate agent brain.
+- Exact Hermes invocation command/API should be verified during Stage 5 before implementing HermesAgentProvider.
+
+Перед тем как это делать, проверь, текущее состояние проекта 

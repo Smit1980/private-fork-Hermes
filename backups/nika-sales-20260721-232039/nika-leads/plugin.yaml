@@ -1,0 +1,7 @@
+name: nika-leads
+version: 0.1.0
+description: "Сохраняет согласованные заявки Ники и передаёт их Денису в Telegram."
+author: "Denis / Nika"
+kind: standalone
+provides_tools:
+  - nika_submit_lead

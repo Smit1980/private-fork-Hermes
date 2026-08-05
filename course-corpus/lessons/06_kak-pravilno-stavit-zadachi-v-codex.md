@@ -1,0 +1,141 @@
+# Как правильно ставить задачи в Codex
+
+- Source: https://app.airoom.club/courses/hermes-agent-dlya-novichkov-v2/lessons/kak-pravilno-stavit-zadachi-v-codex
+- Extracted from local Hermes session: `20260727_142247_09676a`
+- Format: accessible page-text snapshot; video was not downloaded.
+
+## Lesson content
+
+- complementary
+  - link "AI Room" [ref=e2]
+  - navigation
+    - link "Главная" [ref=e5]
+    - link "Старт" [ref=e6]
+    - link "Материалы" [ref=e7]
+    - link "Избранное" [ref=e8]
+    - link "Профиль" [ref=e9]
+  - button "Тёмная тема" [ref=e3]
+  - link "Денис I Системное внедрение Ai Подписка активна" [ref=e4]
+- main
+  - article
+    - link "Hermes Agent для новичков: собери своего AI-агента с нуля" [ref=e10]
+    - sectionheader
+      - heading "Как правильно ставить задачи в Codex" [level=1, ref=e14]
+    - textbox [ref=e11]: Codex — мощный помощник. Он не просто советует, как обычный чат: он реально меняет файлы на твоём компьютере, ставит программы, запускает команды, а позже подключается к серверу и настраивает его. Именно поэтому важно не кидать ему команды как попало, а работать по простому методу, который обсудим ниже. 
+Хорошая новость: метод простой, и держится всего на нескольких правилах. Разберём их по порядку.
+Главное правило работы с Codex: сначала пусть объяснит, что собирается сделать, и только потом делает. Не давай ему молча всё менять — попроси показать план словами, прочитай его и лишь затем скажи «ок». Лучше вообще включить отдельный режим планирования. Детальнее на практике рассмотрим в следующем модуле, сейчас важно, чтобы ты понял принцип. 
+Большую задачу дроби на маленькие понятные шаги. Не «настрой мне весь сервер разом», а по кусочкам: сначала одно, проверили — потом следующее. На вид медленнее, по факту быстрее: не приходится разгребать кашу, когда всё сломалось сразу в десяти местах.
+Держи в голове следующее: ты ставишь задачу, Codex её выполняет. Как с живым помощником, которому ты доверил работу, но за которым присматриваешь.
+попроси предложить, как починить — и снова: сначала план, потом действие.
+Есть действия, которые нельзя подтверждать на автомате: удаление, перезапись файлов, отправка данных куда-то наружу. Если Codex просит разрешения на такое — сначала пойми, что происходит, и только потом подтверждай.
+Теперь у тебя есть самый важный навык написания задач: сначала план — потом действие, по одному шагу, с проверкой результата. С ним Codex — твой надёжный помощник, а не источник хаоса.
+
+      - paragraph
+        - StaticText "Codex — мощный помощник. Он не просто советует, как обычный чат: он реально меняет файлы на твоём компьютере, ставит программы, запускает команды, а позже подключается к серверу и настраивает его. Именно поэтому важно не кидать ему команды как попало, а работать по простому методу, который обсудим ниже. "
+      - paragraph
+      - paragraph
+      - paragraph
+      - paragraph
+      - paragraph
+      - paragraph
+      - heading "Сначала план — потом действие" [level=2, ref=e15]
+      - paragraph
+      - paragraph
+        - StaticText "Главное правило работы с Codex: "
+      - paragraph
+      - paragraph
+      - paragraph
+      - code
+      - paragraph
+      - paragraph
+        - StaticText " Не «настрой мне весь сервер разом», а по кусочкам: сначала одно, проверили — потом следующее. На вид медленнее, по факту быстрее: не приходится разгребать кашу, когда всё сломалось сразу в десяти местах."
+      - paragraph
+      - paragraph
+      - heading "Ты — заказчик, Codex — исполнитель" [level=2, ref=e16]
+      - paragraph
+      - paragraph
+        - StaticText "Держи в голове следующее: ты ставишь задачу, Codex её выполняет. Как с живым помощником, которому ты доверил работу, но за которым присматриваешь."
+      - paragraph
+      - paragraph
+      - paragraph
+      - StaticText "•"
+      - paragraph
+      - StaticText "•"
+      - paragraph
+      - StaticText "•"
+      - paragraph
+      - StaticText "•"
+      - paragraph
+      - paragraph
+      - paragraph
+      - paragraph
+      - paragraph
+      - heading "Как объяснить задачу понятно" [level=2, ref=e17]
+      - paragraph
+      - paragraph
+      - paragraph
+      - StaticText "•"
+      - paragraph
+      - StaticText "•"
+      - paragraph
+      - StaticText "•"
+      - paragraph
+      - paragraph
+      - paragraph
+      - paragraph
+      - code
+      - paragraph
+      - paragraph
+      - paragraph
+      - code
+      - paragraph
+      - paragraph
+      - paragraph
+      - paragraph
+      - heading "Если что-то пошло не так" [level=2, ref=e18]
+      - paragraph
+      - paragraph
+      - paragraph
+      - paragraph
+      - paragraph
+      - StaticText "•"
+      - paragraph
+      - StaticText "•"
+      - paragraph
+      - StaticText "•"
+      - paragraph
+      - StaticText "•"
+      - paragraph
+        - StaticText " — и снова: сначала план, потом действие."
+      - paragraph
+      - paragraph
+      - paragraph
+      - code
+      - paragraph
+      - paragraph
+      - paragraph
+      - paragraph
+      - heading "Правило безопасности проекта" [level=2, ref=e19]
+      - paragraph
+      - paragraph
+        - StaticText "Есть действия, которые нельзя подтверждать на автомате: "
+      - paragraph
+      - StaticText "•"
+      - paragraph
+      - StaticText "•"
+      - paragraph
+      - StaticText "•"
+      - paragraph
+      - paragraph
+      - paragraph
+      - heading "Что дальше" [level=2, ref=e20]
+      - paragraph
+      - paragraph
+        - StaticText "Теперь у тебя есть самый важный навык написания задач: "
+    - StaticText "ДАЛЬШЕ · УРОК 7 ИЗ 20"
+    - StaticText "ПРОЙДЕН"
+    - paragraph
+      - StaticText "Какой сервер выбрать: из РФ и не из РФ"
+    - button "Дальше" [ref=e12]
+    - link "Предыдущий урок" [ref=e13]
+- region "Notifications alt+T" [ref=e1]

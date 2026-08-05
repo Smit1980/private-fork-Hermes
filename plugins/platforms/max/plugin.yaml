@@ -1,0 +1,30 @@
+name: max-platform
+label: MAX
+kind: platform
+version: 0.1.0
+description: >
+  MAX messenger gateway adapter for Hermes Agent. Uses the official MAX Bot API
+  through long polling and keeps TLS certificate validation enabled.
+author: Local
+requires_env:
+  - name: MAX_BOT_TOKEN
+    description: "MAX bot token from MAX for Business"
+    prompt: "MAX bot token"
+    password: true
+optional_env:
+  - name: MAX_ALLOWED_USERS
+    description: "Comma-separated MAX user IDs allowed to talk to the bot"
+    prompt: "Allowed MAX user IDs"
+    password: false
+  - name: MAX_ALLOW_ALL_USERS
+    description: "Allow any MAX user to talk to the bot (development only)"
+    prompt: "Allow all MAX users? (true/false)"
+    password: false
+  - name: MAX_HOME_CHANNEL
+    description: "Default MAX chat ID for cron and notification delivery"
+    prompt: "MAX home chat ID"
+    password: false
+  - name: MAX_HOME_CHANNEL_NAME
+    description: "Display name for the MAX home chat"
+    prompt: "MAX home chat display name"
+    password: false

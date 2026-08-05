@@ -1,0 +1,225 @@
+# Telegram-бот: как общаться со своим агентом
+
+- Source: https://app.airoom.club/courses/hermes-agent-dlya-novichkov-v2/lessons/08-telegram-bot
+- Extracted from local Hermes session: `20260727_142247_09676a`
+- Format: accessible page-text snapshot; video was not downloaded.
+
+## Lesson content
+
+- complementary
+  - link "AI Room" [ref=e2]
+  - navigation
+    - link "Главная" [ref=e5]
+    - link "Старт" [ref=e6]
+    - link "Материалы" [ref=e7]
+    - link "Избранное" [ref=e8]
+    - link "Профиль" [ref=e9]
+  - button "Тёмная тема" [ref=e3]
+  - link "Денис I Системное внедрение Ai Подписка активна" [ref=e4]
+- main
+  - article
+    - link "Hermes Agent для новичков: собери своего AI-агента с нуля" [ref=e10]
+    - sectionheader
+      - heading "Telegram-бот: как общаться со своим агентом" [level=1, ref=e14]
+    - textbox [ref=e11]: Дадим агенту привычный вход — Telegram
+Telegram-бот — это удобный интерфейс для общения с твоим агентом. Через него ты задаёшь вопросы и получаешь ответы, а вся умная работа по-прежнему идёт на сервере. И вот что важно: бот будет жить там же, рядом с Hermes, на сервере. А значит, он отвечает тебе всегда — даже когда твой компьютер выключен, а ты пишешь с телефона. 
+И вот важное правило прямо сейчас: токен нельзя вставлять в чат — ни в переписку, ни даже в окно Codex. Надо положить его в наш защищенный файл (который создали в предыдущих уроках), а Codex возьмёт токен оттуда сам. Подробнее в видео.
+Codex сам разберётся: найдёт токен в файле с доступами, пропишет его куда нужно, запустит бота рядом с Hermes и покажет, что связка ожила. Как всегда, перед важными шагами он спросит подтверждение — читай, что он собирается сделать, и подтверждай осознанно.
+(правило на будущее: один и тот же токен нельзя запускать в двух местах сразу — Telegram запутается, и бот начнёт глючить. Например, если ты захочешь поднять Гермес еще на одном сервере и использовать этот же телеграм токен)
+Проверка: напиши боту первое сообщение
+Через пару секунд бот ответит — и это будет ответ твоего агента прямо с сервера. Всё, у Hermes появился голос: ты пишешь в привычном мессенджере, а думает за него твой агент. И заметь — компьютер для этого включать не надо.
+Чаще всего причина одна из трёх: токен подхватился неправильно, бот не запустился после настройки, или твой ID забыли добавить в список разрешённых. Codex пройдёт по этим пунктам и доведёт до рабочего состояния.
+Чек-лист: бот на связи и только со мной
+У твоего агента теперь есть удобный интерфейс: ты пишешь ему в Telegram, а отвечает он круглосуточно прямо с сервера. Поздравляю, ты сделал самое сложное!!! 
+Дальше наведём на сервере порядок. Подключим Git — это как облачная копилка для всех настроек твоего агента: если что-то сломается или захочешь перенести агента, ты ничего не потеряешь. Скажу сразу: звучит по-программистски, но на деле все просто!
+
+      - heading "Дадим агенту привычный вход — Telegram" [level=2, ref=e15]
+      - paragraph
+      - paragraph
+        - StaticText "Твой Hermes уже живёт на сервере и работает круглосуточно. Но пока он не доступен в телеграмме, давай же это исправим!"
+      - paragraph
+      - paragraph
+        - strong
+          - StaticText "Telegram-бот — это удобный интерфейс для общения с твоим агентом."
+        - StaticText " Через него ты задаёшь вопросы и получаешь ответы, а вся умная работа по-прежнему идёт на сервере. И вот что важно: бот будет жить там же, рядом с Hermes, на сервере. А значит, он отвечает тебе всегда — даже когда твой компьютер выключен, а ты пишешь с телефона. "
+      - paragraph
+      - paragraph
+        - StaticText "Настраивать связку, как всегда в этом курсе, будем через Codex — обычными словами, без ручных команд."
+      - paragraph
+      - image "img-08-telegram.webp"
+      - paragraph
+        - LineBreak "\n"
+      - heading "Видео по уроку" [level=2, ref=e16]
+      - paragraph
+        - LineBreak "\n"
+      - generic [ref=e17] clickable [cursor:pointer]
+        - Video
+          - group "Буферизация…"
+      - paragraph
+      - paragraph
+      - heading "Заводим бота через BotFather" [level=2, ref=e18]
+      - paragraph
+      - paragraph
+        - StaticText "У Telegram есть свой официальный «родитель ботов» — он так и называется, BotFather. Это бот, который создаёт других ботов. Создаем своего бота."
+      - paragraph
+      - paragraph
+        - StaticText "Открой Telegram и сделай по шагам:"
+      - paragraph
+      - StaticText "•"
+      - paragraph
+        - strong
+          - StaticText "найди BotFather"
+        - StaticText " — в поиске вверху набери "
+        - code
+          - StaticText "@BotFather"
+        - StaticText " и открой его (у настоящего есть синяя галочка);"
+      - StaticText "•"
+      - paragraph
+        - strong
+          - StaticText "запусти"
+        - StaticText " — нажми Start и отправь команду "
+        - code
+          - StaticText "/newbot"
+        - StaticText ";"
+      - StaticText "•"
+      - paragraph
+        - strong
+          - StaticText "придумай имя"
+        - StaticText " — то, что будет видно в чате, например "
+        - code
+          - StaticText "AI Room Ассистент"
+        - StaticText ";"
+      - StaticText "•"
+      - paragraph
+        - strong
+          - StaticText "придумай адрес-логин"
+        - StaticText " — он должен заканчиваться на "
+        - code
+          - StaticText "bot"
+        - StaticText ", например "
+        - code
+          - StaticText "airoom_assist_bot"
+        - StaticText ";"
+      - StaticText "•"
+      - paragraph
+        - strong
+          - StaticText "забери токен"
+        - StaticText " — в ответ BotFather пришлёт тебе длинную строку с цифрами и буквами."
+      - paragraph
+        - LineBreak "\n"
+      - blockquote
+        - StaticText "Это все можно сделать через мини-апп этого бота, там даже удобнее"
+      - paragraph
+        - LineBreak "\n"
+      - paragraph
+        - strong
+          - StaticText "Токен — это как ключ от твоего бота."
+        - StaticText " У кого он есть, тот может управлять ботом от твоего имени. Поэтому обращайся с ним как с паролем."
+      - paragraph
+      - paragraph
+        - StaticText "И вот важное правило прямо сейчас: токен нельзя вставлять в чат — ни в переписку, ни даже в окно Codex. Надо положить его в наш защищенный файл (который создали в предыдущих уроках), а Codex возьмёт токен оттуда сам. Подробнее в видео."
+      - paragraph
+        - LineBreak "\n"
+      - paragraph
+        - LineBreak "\n"
+      - heading "Узнаем свой Telegram ID" [level=2, ref=e19]
+      - paragraph
+        - LineBreak "\n"
+      - paragraph
+        - StaticText "Заходим в этого бота "
+        - link "https://telegram.me/my_id_bot" [ref=e25]
+          - strong
+        - StaticText " и пишем /start"
+      - paragraph
+        - StaticText "В ответ бот выдаст цифры, это твой уникальный телеграм id"
+      - paragraph
+        - strong
+          - StaticText "Сохрани его"
+        - StaticText ", он потребуется в следующем промпте"
+      - paragraph
+        - LineBreak "\n"
+      - image "image.png"
+      - paragraph
+      - paragraph
+        - LineBreak "\n"
+      - heading "Подключаем бота к Hermes — через Codex" [level=2, ref=e20]
+      - paragraph
+      - paragraph
+        - StaticText "Теперь соединим бота с агентом. Сам ты команд не пишешь — просто ставишь задачу Codex, а он всё сделает на сервере, где уже крутится Hermes."
+      - paragraph
+      - paragraph
+        - StaticText "Открой Codex и напиши ему такую просьбу (токен в неё не вставляй — про него скажешь отдельно):"
+      - paragraph
+      - code
+        - StaticText "Подключи к моему Hermes на сервере Telegram-бота.\nТокен бота возьми из файла с доступами — я уже положил его туда,\nв чат я его отправлять не буду.\nТам записаны:\nTELEGRAM_BOT_TOKEN\nTELEGRAM_ID\nНастрой так, чтобы бот отвечал моим агентом на входящие сообщения\nи работал на сервере постоянно, вместе с Hermes.\nКогда закончишь — покажи короткий отчёт, что бот подключён и запущен."
+      - paragraph
+        - LineBreak "\n"
+      - paragraph
+      - paragraph
+        - StaticText "Codex сам разберётся: найдёт токен в файле с доступами, пропишет его куда нужно, запустит бота рядом с Hermes и покажет, что связка ожила. Как всегда, перед важными шагами он спросит подтверждение — читай, что он собирается сделать, и подтверждай осознанно."
+      - paragraph
+      - paragraph
+        - StaticText "Если ты ещё не клал токен в файл с доступами — попроси Codex подсказать, куда именно его записать, и сделай это так, чтобы значение не попало в переписку."
+      - paragraph
+      - paragraph
+        - emphasis
+          - StaticText "("
+        - strong
+          - emphasis
+            - StaticText "правило на будущее: "
+      - paragraph
+      - paragraph
+      - heading "Проверка: напиши боту первое сообщение" [level=2, ref=e21]
+      - paragraph
+      - paragraph
+      - paragraph
+      - paragraph
+        - StaticText "Через пару секунд бот ответит — и это будет ответ твоего агента прямо с сервера. Всё, у Hermes появился голос: ты пишешь в привычном мессенджере, а думает за него твой агент. И заметь — компьютер для этого включать не надо."
+      - paragraph
+      - paragraph
+      - paragraph
+      - paragraph
+      - heading "Если бот молчит" [level=2, ref=e22]
+      - paragraph
+      - paragraph
+      - paragraph
+      - code
+      - paragraph
+      - paragraph
+        - StaticText "Чаще всего причина одна из трёх: токен подхватился неправильно, бот не запустился после настройки, или твой ID забыли добавить в список разрешённых. Codex пройдёт по этим пунктам и доведёт до рабочего состояния."
+      - paragraph
+      - paragraph
+      - heading "Чек-лист: бот на связи и только со мной" [level=2, ref=e23]
+      - paragraph
+      - paragraph
+      - paragraph
+      - StaticText "•"
+      - paragraph
+      - StaticText "•"
+      - paragraph
+      - StaticText "•"
+      - paragraph
+      - StaticText "•"
+      - paragraph
+      - StaticText "•"
+      - paragraph
+      - StaticText "•"
+      - paragraph
+      - paragraph
+      - paragraph
+      - paragraph
+      - paragraph
+      - heading "Что дальше" [level=2, ref=e24]
+      - paragraph
+      - paragraph
+        - StaticText "У твоего агента теперь есть удобный интерфейс: ты пишешь ему в Telegram, а отвечает он круглосуточно прямо с сервера. "
+      - paragraph
+      - paragraph
+        - StaticText "Дальше наведём на сервере порядок. Подключим Git — это как облачная копилка для всех настроек твоего агента: если что-то сломается или захочешь перенести агента, ты ничего не потеряешь. Скажу сразу: звучит по-программистски, но на деле все просто!"
+    - StaticText "ДАЛЬШЕ · УРОК 11 ИЗ 20"
+    - StaticText "ПРОЙДЕН"
+    - paragraph
+      - StaticText "Git и порядок на сервере: история, бэкап, автообновление"
+    - button "Дальше" [ref=e12]
+    - link "Предыдущий урок" [ref=e13]
+- region "Notifications alt+T" [ref=e1]

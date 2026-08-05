@@ -1,0 +1,99 @@
+# AI Office Telegram Mini App MVP
+
+**Summary**
+- Build a separate project: `C:\Users\Projects\ai-office`, deploy to the same VDS as Hermes.
+- Recommended stack: **Next.js fullstack + TypeScript + Prisma + SQLite**, because the MVP needs one small web app, API, DB, and background worker close to existing Hermes shell delegation.
+- Telegram Mini App auth: frontend sends raw `initData` as `Authorization: tma ...`; backend validates it and checks Telegram `user_id` against allowlist. Reference: [Telegram init data](https://docs.telegram-mini-apps.com/platform/init-data), [authorizing user](https://docs.telegram-mini-apps.com/platform/authorizing-user).
+- Agent execution: background tasks. API creates a task, worker executes Hermes, UI polls task status.
+
+**Stack Options**
+- **Next.js fullstack, recommended:** fastest MVP, one repo, shared types, simple deployment with systemd.
+- **Vite + Fastify:** cleaner frontend/backend split, but more deploy and CORS wiring.
+- **FastAPI + React:** good backend ergonomics, but two-language stack for a small MVP.
+
+**Architecture**
+- Frontend: Telegram Mini App UI with agent list, agent detail, prompt templates, task composer, response panel, recent history.
+- Backend: Next.js API routes for auth, agents, templates, tasks, history.
+- Database: SQLite via Prisma for `User`, `Agent`, `PromptTemplate`, `Conversation`, `Message`, `Task`.
+- Telegram integration: `@tma.js/sdk` on frontend, `@tma.js/init-data-node` on backend.
+- Agent layer: `AgentRunner` maps app agent IDs to Hermes commands:
+  - `personal-assistant` -> `/home/hermes/.local/bin/hermes -z "<task>"`
+  - `researcher` -> `/srv/hermes/workspace/scripts/delegate-researcher.sh`
+  - `secretary` -> `/srv/hermes/workspace/scripts/delegate-secretary.sh`
+  - `copywriter` -> default Hermes call with a copywriter instruction prefix, because current repo has Copywriter as a skill/design, not a separate service.
+- History: every submitted task creates a conversation if needed, stores user message, task status, assistant/error message, timestamps.
+
+**Core Data Entities**
+- `User`: `id`, `telegramId`, `username`, `firstName`, `lastName`, `languageCode`, `isAllowed`, `lastSeenAt`, `createdAt`.
+- `Agent`: `id`, `slug`, `name`, `shortDescription`, `description`, `useCasesJson`, `runnerType`, `isEnabled`, `sortOrder`.
+- `PromptTemplate`: `id`, `agentId`, `title`, `description`, `body`, `sortOrder`, `isEnabled`.
+- `Conversation`: `id`, `userId`, `agentId`, `title`, `createdAt`, `updatedAt`.
+- `Message`: `id`, `conversationId`, `role`, `content`, `createdAt`.
+- `Task`: `id`, `conversationId`, `agentId`, `promptTemplateId`, `status`, `input`, `output`, `error`, `startedAt`, `finishedAt`, `createdAt`.
+
+**API Surface**
+- `GET /api/me` -> current Telegram user and access state.
+- `GET /api/agents` -> enabled agents with descriptions.
+- `GET /api/prompt-templates?agentId=...` -> templates for selected agent.
+- `POST /api/tasks` with `{ agentId, promptTemplateId?, input }` -> creates queued task.
+- `GET /api/tasks?limit=20` -> recent user tasks.
+- `GET /api/tasks/:id` -> task status, output, error, messages.
+
+**Project Structure**
+```text
+ai-office/
+  prisma/schema.prisma
+  prisma/seed.ts
+  src/app/page.tsx
+  src/app/api/agents/route.ts
+  src/app/api/prompt-templates/route.ts
+  src/app/api/tasks/route.ts
+  src/app/api/tasks/[id]/route.ts
+  src/app/api/me/route.ts
+  src/features/agents/
+  src/features/tasks/
+  src/features/history/
+  src/server/auth/telegram.ts
+  src/server/agents/catalog.ts
+  src/server/agents/runner.ts
+  src/server/tasks/service.ts
+  src/server/worker/run-worker.ts
+  src/server/db.ts
+  src/server/config.ts
+```
+
+**Development Stages**
+1. Scaffold Next.js app, Prisma schema, SQLite DB, seed agents/templates, Telegram auth helper.
+2. Build UI shell: agent list, selected agent detail, prompt templates, text composer, recent history layout.
+3. Add task API and DB persistence with queued/running/succeeded/failed statuses.
+4. Add worker process that polls queued tasks and calls Hermes shell delegation safely.
+5. Wire real Telegram Mini App initData validation, allowlist, and Telegram theme/viewport behavior.
+6. Deploy on VDS with `ai-office-web.service`, `ai-office-worker.service`, Nginx HTTPS route.
+7. Add MVP hardening: rate limit per user, task timeout, stderr capture, basic healthcheck, history limit.
+
+**First Stage: Concrete File Plan**
+- `package.json`: add Next.js, React, TypeScript, Prisma, SQLite driver, `@tma.js/sdk`, `@tma.js/init-data-node`, Zod.
+- `.env.example`: `DATABASE_URL`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_ALLOWED_USER_IDS`, `HERMES_HOME`, `HERMES_WORKSPACE`.
+- `prisma/schema.prisma`: define the six entities above plus enums `MessageRole` and `TaskStatus`.
+- `prisma/seed.ts`: insert four agents and 3-5 prompt templates per agent.
+- `src/server/config.ts`: validate required env vars with Zod.
+- `src/server/db.ts`: export singleton Prisma client.
+- `src/server/auth/telegram.ts`: parse `Authorization`, validate `tma` initData, upsert user, enforce allowlist.
+- `src/server/agents/catalog.ts`: central typed list of agent slugs and runner types.
+- `src/app/api/health/route.ts`: return `{ ok: true }`.
+- `src/app/api/agents/route.ts`: return seeded enabled agents after auth.
+- Verification for stage 1: `prisma migrate dev`, `prisma db seed`, `npm run typecheck`, `GET /api/health`.
+
+**Test Plan**
+- Auth rejects missing, malformed, expired, or invalid Telegram initData.
+- Auth rejects valid Telegram users outside allowlist.
+- Agent/template seed is idempotent.
+- Task creation stores conversation, user message, queued task.
+- Worker changes task from `queued` to `running` to `succeeded` or `failed`.
+- UI shows loading, running, success, failure, and recent history states.
+
+**Assumptions**
+- MVP is text-only; audio upload for Secretary is a later stage.
+- App runs on the Hermes VDS and can execute Hermes commands under a controlled service user.
+- No payments, teams, admin panel, or public self-serve onboarding.
+- Copywriter starts as routed Hermes skill usage, not a separate long-lived agent profile.

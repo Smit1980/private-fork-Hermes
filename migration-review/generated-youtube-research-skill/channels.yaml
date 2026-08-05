@@ -1,0 +1,31 @@
+version: 1
+timezone: Europe/Moscow
+groups:
+  news:
+    purpose: "Новости ИИ: только изменения, которые влияют на бизнес, образование или корпоративное обучение."
+    schedule: "Пятница и суббота"
+    channels:
+      - handle: "mreflow"
+        url: "https://www.youtube.com/@mreflow"
+
+  practice:
+    purpose: "Практические применения ИИ в бизнесе и материал для будущих постов."
+    channels:
+      - handle: "EdvardGrishin"
+        url: "https://www.youtube.com/@EdvardGrishin"
+      - handle: "Web3nity"
+        url: "https://www.youtube.com/@Web3nity"
+      - handle: "CgStas"
+        url: "https://www.youtube.com/@CgStas"
+      - handle: "ivan_ai_practice"
+        url: "https://www.youtube.com/@ivan_ai_practice"
+      - handle: "aiBoomb"
+        url: "https://www.youtube.com/@aiBoomb"
+
+  analytics:
+    purpose: "Бизнес-кейсы, рынки, управленческие решения и применимость для клиентов."
+    channels:
+      - handle: "action-plan"
+        url: "https://www.youtube.com/@action-plan"
+      - handle: "oskar_hartmann1"
+        url: "https://www.youtube.com/@oskar_hartmann1"

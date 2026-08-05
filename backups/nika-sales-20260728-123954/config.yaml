@@ -1,0 +1,56 @@
+model:
+  provider: minimax-oauth
+  default: MiniMax-M2.7
+  base_url: https://api.minimax.io/anthropic
+fallback_model:
+  provider: openrouter
+  model: openai/gpt-4o-mini
+agent:
+  max_iterations: 6
+  api_max_retries: 0
+platform_toolsets:
+  telegram:
+    - clarify
+    - image_gen
+    - vision
+    - tts
+    - nika_leads
+known_plugin_toolsets:
+  telegram:
+    - nika_leads
+platforms:
+  telegram:
+    extra:
+      rich_messages: true
+      include_rich_messages: true
+      disable_link_previews: true
+      command_menu:
+        max_commands: 1
+        priority_mode: replace
+        priority:
+          - start
+      allow_admin_from:
+        - '803705194'
+      user_allowed_commands:
+        - start
+gateway:
+  platforms:
+    telegram:
+      require_mention: false
+      extra:
+        rich_messages: true
+        include_rich_messages: true
+        disable_link_previews: true
+plugins:
+  enabled:
+    - nika-leads
+  disabled: []
+  entries:
+    nika-leads:
+      allow_tool_override: false
+_config_version: 33
+onboarding:
+  seen:
+    profile_build_offered: true
+provider: minimax-oauth
+fallback_providers: '[{"provider":"custom:ollama","model":"qwen2.5:14b"}]'

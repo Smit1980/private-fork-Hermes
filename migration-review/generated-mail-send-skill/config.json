@@ -1,0 +1,7 @@
+{
+  "sender": "komfortchel@mail.ru",
+  "smtp_host": "smtp.mail.ru",
+  "smtp_port": 465,
+  "security": "ssl",
+  "mode": "send-only"
+}

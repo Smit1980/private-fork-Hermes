@@ -1,0 +1,17 @@
+{
+  "news": {
+    "label": "Новости AI",
+    "handles": ["mreflow"],
+    "max_per_channel": 4
+  },
+  "practice": {
+    "label": "Практики AI в бизнесе",
+    "handles": ["EdvardGrishin", "Web3nity", "CgStas", "ivan_ai_practice", "aiBoomb"],
+    "max_per_channel": 2
+  },
+  "analytics": {
+    "label": "Аналитика и бизнес-кейсы",
+    "handles": ["action-plan", "oskar_hartmann1"],
+    "max_per_channel": 3
+  }
+}

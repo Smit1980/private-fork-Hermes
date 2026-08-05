@@ -1,0 +1,180 @@
+# Ставим Hermes на сервер через Codex
+
+- Source: https://app.airoom.club/courses/hermes-agent-dlya-novichkov-v2/lessons/07-server-hermes-install
+- Extracted from local Hermes session: `20260727_142247_09676a`
+- Format: accessible page-text snapshot; video was not downloaded.
+
+## Lesson content
+
+- complementary
+  - link "AI Room" [ref=e2]
+  - navigation
+    - link "Главная" [ref=e5]
+    - link "Старт" [ref=e6]
+    - link "Материалы" [ref=e7]
+    - link "Избранное" [ref=e8]
+    - link "Профиль" [ref=e9]
+  - button "Тёмная тема" [ref=e3]
+  - link "Денис I Системное внедрение Ai Подписка активна" [ref=e4]
+- main
+  - article
+    - link "Hermes Agent для новичков: собери своего AI-агента с нуля" [ref=e10]
+    - sectionheader
+      - heading "Ставим Hermes на сервер через Codex" [level=1, ref=e14]
+    - textbox [ref=e11]: Давай установим на сервер самого агента на архитектуре Hermes + ChatGPT. Сервер у тебя уже готов — в прошлом модуле мы к нему подключились через Codex, закрыли вход по паролю, поставили защиту и завели файл-инструкцию AGENTS.md.
+Простыми словами: сам по себе Hermes — как двигатель без машины. Ты берёшь этот двигатель, даёшь ему инструкции и модель — и получается агент под твои задачи. 
+Обычно, чтобы что-то заработало на компьютере, приходится доустанавливать кучу мелочей и следить, чтобы они друг с другом подружились. Новички чаще всего спотыкаются как раз тут. Docker убирает всю эту возню: Hermes приезжает к тебе уже готовой упаковкой, где внутри лежит он сам и всё, что ему нужно для работы. Ставишь эту упаковку целиком — и оно просто работает, без сборки по кусочкам.
+Ещё одно удобство: такая упаковка одинаково запускается где угодно — хоть на твоём компьютере, хоть на сервере, ничего не надо переделывать. Поэтому мы и ставим Hermes через Docker: так проще и меньше шансов ошибиться. А поставит его на сервер сам Codex — тебе про Docker больше ничего знать не надо.
+Открой Codex Desktop. Всю чёрную работу: зайти на сервер, поставить туда Docker, поднять коробку с Hermes — сделает он. Тебе нужно только попросить.
+Подтверждай осознанно, не на автомате. Перед важным действием Codex остановится и спросит разрешение. Прочитай, что он собирается сделать. Понятно и это то, о чём ты просил, — подтверждай. Что-то смущает — не жми вслепую, попроси его же: «объясни простыми словами, зачем этот шаг».
+Скажу сразу, чтобы ты не пугался: рано или поздно что-то пойдёт не по плану — это нормально, так бывает у всех. Красный текст, «не запустилось», непонятная строчка — не тупик, а обычный рабочий момент.
+Hermes — это мотор, но чтобы думать, ему нужна голова. Эта голова — модель, и она у тебя уже есть: та самая подписка ChatGPT, которую ты оформил в начале курса. Отдельно ничего докупать не надо — у агента будет тот же ум, к которому ты привык в чате.
+ВАЖНО: в видео я показываю о том, что при подключении аккаунта вылетела ошибка 403, то есть нет доступа к модели чат жпт из сервера который мы купили. Как я это решил? Написал в поддержку play2go, где покупал сервер, они сменили мне IP-адрес сервера и все заработало! 
+Что ты увидишь. Codex прогонит проверку и скажет, что агент запущен и на связи. На тестовый вопрос Hermes ответит. Это нам и нужно: агент живёт на сервере и отвечает — сам по себе, без твоего компьютера. Можешь спокойно закрыть ноутбук, а сервер продолжит крутить Hermes.
+Если что-то из списка не сошлось — просто скажи об этом Codex: «проверь ещё раз автозапуск» или «кажется, агент не поднялся, посмотри, почему». Он доведёт до конца.
+У тебя теперь есть агент, который живёт на сервере и работает круглые сутки — сам по себе, без тебя. Но пока с ним можно говорить только через Codex, а хочется — как с живым: написал в телеге, он ответил.
+
+      - paragraph
+      - paragraph
+      - heading "Видео по уроку" [level=2, ref=e15]
+      - paragraph
+      - generic [ref=e16] clickable [cursor:pointer]
+      - generic [ref=e17] clickable [cursor:pointer]
+      - paragraph
+      - paragraph
+      - heading "Что такое Hermes" [level=2, ref=e18]
+      - paragraph
+      - paragraph
+      - paragraph
+      - paragraph
+        - link "https://github.com/nousresearch/hermes-agent" [ref=e28]
+      - paragraph
+      - paragraph
+      - paragraph
+      - paragraph
+      - heading "Что такое Docker" [level=2, ref=e19]
+      - paragraph
+      - paragraph
+      - paragraph
+      - paragraph
+        - StaticText "Обычно, чтобы что-то заработало на компьютере, приходится доустанавливать кучу мелочей и следить, чтобы они друг с другом подружились. Новички чаще всего спотыкаются как раз тут. Docker убирает всю эту возню: Hermes приезжает к тебе уже готовой упаковкой, где внутри лежит он сам и всё, что ему нужно для работы. Ставишь эту упаковку целиком — и оно просто работает, без сборки по кусочкам."
+      - paragraph
+      - paragraph
+        - StaticText " такая упаковка одинаково запускается где угодно — хоть на твоём компьютере, хоть на сервере, ничего не надо переделывать. Поэтому мы и ставим Hermes через Docker: так проще и меньше шансов ошибиться. А поставит его на сервер сам Codex — тебе про Docker больше ничего знать не надо."
+      - paragraph
+      - image "img-07-hermes-server.webp"
+      - paragraph
+      - paragraph
+      - heading "Ставим Docker и Hermes на сервер" [level=2, ref=e20]
+      - paragraph
+      - paragraph
+        - StaticText "Открой Codex Desktop. Всю чёрную работу: зайти на сервер, поставить туда Docker, поднять коробку с Hermes — сделает он. Тебе нужно только попросить."
+      - paragraph
+      - paragraph
+      - paragraph
+      - code
+      - paragraph
+      - paragraph
+      - paragraph
+      - paragraph
+        - StaticText " Перед важным действием Codex остановится и спросит разрешение. Прочитай, что он собирается сделать. Понятно и это то, о чём ты просил, — подтверждай. Что-то смущает — не жми вслепую, попроси его же: «объясни простыми словами, зачем этот шаг»."
+      - paragraph
+      - paragraph
+      - heading "Поймал ошибку — кинь её Codex" [level=2, ref=e21]
+      - paragraph
+      - paragraph
+        - StaticText "Скажу сразу, чтобы ты не пугался: "
+      - paragraph
+      - paragraph
+      - paragraph
+      - code
+      - paragraph
+      - paragraph
+      - paragraph
+      - paragraph
+      - paragraph
+      - paragraph
+      - heading "Подключаем модель" [level=2, ref=e22]
+      - paragraph
+      - paragraph
+        - StaticText "Hermes — это мотор, но чтобы думать, ему нужна голова. Эта голова — модель, и она у тебя уже есть: "
+      - paragraph
+      - paragraph
+      - paragraph
+      - paragraph
+      - image "image.png"
+      - paragraph
+      - paragraph
+      - paragraph
+      - paragraph
+      - image "image.png"
+      - paragraph
+      - paragraph
+      - paragraph
+      - paragraph
+      - paragraph
+      - code
+      - paragraph
+      - paragraph
+      - paragraph
+      - paragraph
+      - paragraph
+      - paragraph
+      - heading "Настраиваем автозапуск" [level=2, ref=e23]
+      - paragraph
+      - paragraph
+      - paragraph
+      - paragraph
+      - paragraph
+      - code
+      - paragraph
+      - paragraph
+      - paragraph
+      - paragraph
+      - heading "Проверяем, что агент живой" [level=2, ref=e24]
+      - paragraph
+      - paragraph
+      - paragraph
+      - code
+      - paragraph
+      - paragraph
+        - StaticText " Codex прогонит проверку и скажет, что агент запущен и на связи. На тестовый вопрос Hermes ответит. Это нам и нужно: агент живёт на сервере и отвечает — сам по себе, без твоего компьютера. Можешь спокойно закрыть ноутбук, а сервер продолжит крутить Hermes."
+      - paragraph
+      - paragraph
+      - heading "Если не поднялось" [level=2, ref=e25]
+      - paragraph
+      - paragraph
+      - paragraph
+      - code
+      - paragraph
+      - paragraph
+      - paragraph
+      - paragraph
+      - heading "Что должно получиться" [level=2, ref=e26]
+      - paragraph
+      - paragraph
+      - paragraph
+      - StaticText "•"
+      - paragraph
+      - StaticText "•"
+      - paragraph
+      - StaticText "•"
+      - paragraph
+      - StaticText "•"
+      - paragraph
+      - paragraph
+      - paragraph
+        - StaticText "Если что-то из списка не сошлось — просто скажи об этом Codex: «проверь ещё раз автозапуск» или «кажется, агент не поднялся, посмотри, почему». Он доведёт до конца."
+      - paragraph
+      - paragraph
+      - heading "Что дальше" [level=2, ref=e27]
+      - paragraph
+      - paragraph
+        - StaticText "У тебя теперь есть агент, который живёт на сервере и работает круглые сутки — сам по себе, без тебя. Но пока с ним можно говорить только через Codex, а хочется — как с живым: написал в телеге, он ответил."
+    - StaticText "ДАЛЬШЕ · УРОК 10 ИЗ 20"
+    - StaticText "ПРОЙДЕН"
+    - paragraph
+      - StaticText "Telegram-бот: как общаться со своим агентом"
+    - button "Дальше" [ref=e12]
+    - link "Предыдущий урок" [ref=e13]
+- region "Notifications alt+T" [ref=e1]

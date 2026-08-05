@@ -1,0 +1,85 @@
+model:
+  default: deepseek-v4-flash
+  provider: deepseek
+toolsets:
+  '0': hermes-cli
+  '1': messaging
+agent:
+  verify_on_stop: false
+  reasoning_effort: low
+display:
+  tool_progress: false
+  show_thinking: false
+telegram:
+  allowed_chats: '803705194'
+  extra:
+    rich_messages: true
+  require_mention: false
+  admin_chat: 803705194
+onboarding:
+  seen:
+    profile_build_offered: true
+    busy_input_prompt: true
+_config_version: 33
+platforms:
+  telegram:
+    allowed_chats: 803705194
+    require_mention: false
+    extra:
+      rich_messages: true
+      command_menu:
+        max_commands: 0
+        priority_mode: replace
+        priority: '[]'
+model_provider: deepseek
+plugins:
+  enabled:
+  - nika-leads
+  disabled: []
+  entries:
+    nika-leads:
+      allow_tool_override: false
+fallback_providers: '[{provider:deepseek,model:deepseek-v4-pro},{provider:openrouter,model:google/gemini-2.5-flash}]'
+auxiliary:
+  vision:
+    provider: openrouter
+    model: google/gemini-2.5-flash
+  web_extract:
+    provider: deepseek
+    model: deepseek-v4-flash
+  compression:
+    provider: deepseek
+    model: deepseek-v4-flash
+  skills_hub:
+    provider: deepseek
+    model: deepseek-v4-flash
+  approval:
+    provider: deepseek
+    model: deepseek-v4-flash
+  mcp:
+    provider: deepseek
+    model: deepseek-v4-flash
+  title_generation:
+    provider: deepseek
+    model: deepseek-v4-flash
+  tts_audio_tags:
+    provider: deepseek
+    model: deepseek-v4-flash
+  triage_specifier:
+    provider: deepseek
+    model: deepseek-v4-flash
+  kanban_decomposer:
+    provider: deepseek
+    model: deepseek-v4-flash
+  profile_describer:
+    provider: deepseek
+    model: deepseek-v4-flash
+  monitor:
+    provider: deepseek
+    model: deepseek-v4-flash
+  session_search:
+    provider: deepseek
+    model: deepseek-v4-flash
+  curator:
+    provider: deepseek
+    model: deepseek-v4-pro

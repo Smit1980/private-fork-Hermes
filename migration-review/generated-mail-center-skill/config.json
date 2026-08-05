@@ -1,0 +1,9 @@
+{
+  "gmail_address": "zatlantz@gmail.com",
+  "mailru_address": "komfortchel@mail.ru",
+  "mailru_imap_host": "imap.mail.ru",
+  "mailru_imap_port": 993,
+  "smtp_host": "smtp.mail.ru",
+  "smtp_port": 465,
+  "mailru_send_mode": "gmail-send-as"
+}

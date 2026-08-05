@@ -1,0 +1,8 @@
+name: telegram-stories
+version: 0.1.0
+description: "Publish and delete Telegram Stories through a connected Telegram Business bot. External writes require explicit confirmation."
+author: local
+kind: standalone
+provides_tools:
+  - telegram_story
+

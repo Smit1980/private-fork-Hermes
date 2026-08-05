@@ -1,0 +1,5 @@
+﻿Profile: nika-sales
+Purpose: rollback before funnel/start/session reset
+Secrets excluded: .env, auth.json
+Created: 
+2026-07-28 12:39:55 +03:00

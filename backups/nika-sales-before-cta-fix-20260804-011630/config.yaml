@@ -1,0 +1,85 @@
+model:
+  provider: openai-codex
+  default: gpt-5.6-terra
+  base_url: https://chatgpt.com/backend-api/codex
+fallback_model:
+  provider: openrouter
+  model: openai/gpt-4o-mini
+agent:
+  max_iterations: 6
+  max_turns: 6
+  api_max_retries: 0
+platform_toolsets:
+  telegram:
+    - clarify
+    - image_gen
+    - vision
+    - tts
+    - nika_leads
+known_plugin_toolsets:
+  telegram:
+    - nika_leads
+platforms:
+  telegram:
+    extra:
+      rich_messages: true
+      include_rich_messages: true
+      disable_link_previews: true
+      start_message: '# 👋 Я Ника — личный AI-агент для бизнеса
+
+
+        Помогаю превратить одну повторяющуюся задачу в управляемый AI-процесс: вводные
+        → команда агентов → проверка → результат в Telegram.
+
+
+        | Старт за 50 000 ₽ | Что получите |
+
+        |---|---|
+
+        | Личный агент + команда ролей | Один согласованный процесс под бизнес |
+
+        | 1 почта + 1 календарь | Сводки, встречи и напоминания |
+
+        | AI-бриф + тестовый прогон | Критерий результата и понятный запуск |
+
+
+        ## С чего начнём
+
+
+        Напишите одним сообщением, чем занимаетесь и какую задачу хотите снять с себя:
+        заявки, почта, документы, контроль задач, аналитика или другое.
+
+
+        > Для передачи запроса Денису я отдельно спрошу разрешение — только когда
+        вы сами захотите продолжить.'
+      command_menu:
+        max_commands: 1
+        priority_mode: replace
+        priority:
+          - start
+      allow_admin_from:
+        - '803705194'
+      user_allowed_commands:
+        - start
+gateway:
+  platforms:
+    telegram:
+      require_mention: false
+      extra:
+        rich_messages: true
+        include_rich_messages: true
+        disable_link_previews: true
+plugins:
+  enabled:
+    - nika-leads
+  disabled: []
+  entries:
+    nika-leads:
+      allow_tool_override: false
+_config_version: 33
+onboarding:
+  seen:
+    profile_build_offered: true
+    busy_input_prompt: true
+provider: minimax-oauth
+fallback_providers: '[{"provider":"custom:ollama","model":"qwen2.5:14b"}]'

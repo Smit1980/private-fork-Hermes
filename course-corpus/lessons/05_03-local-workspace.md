@@ -1,0 +1,305 @@
+# Локальное рабочее место: Codex Desktop
+
+- Source: https://app.airoom.club/courses/hermes-agent-dlya-novichkov-v2/lessons/03-local-workspace
+- Extracted from local Hermes session: `20260727_142247_09676a`
+- Format: accessible page-text snapshot; video was not downloaded.
+
+## Lesson content
+
+- complementary
+  - link "AI Room" [ref=e2]
+  - navigation
+    - link "Главная" [ref=e5]
+    - link "Старт" [ref=e6]
+    - link "Материалы" [ref=e7]
+    - link "Избранное" [ref=e8]
+    - link "Профиль" [ref=e9]
+  - button "Тёмная тема" [ref=e3]
+  - link "Денис I Системное внедрение Ai Подписка активна" [ref=e4]
+- main
+  - article
+    - link "Hermes Agent для новичков: собери своего AI-агента с нуля" [ref=e10]
+    - sectionheader
+      - heading "Локальное рабочее место: Codex Desktop" [level=1, ref=e14]
+    - textbox [ref=e11]: ​
+Чем он отличается от обычного чата ChatGPT. К чату ты уже привык: спрашиваешь — он отвечает текстом и советует, а делаешь всё потом руками сам. Codex Desktop не советует, а сам работает на твоём компьютере: открывает терминал, устанавливает программы, создаёт и меняет файлы. Ты пишешь задачу обычными словами — он её выполняет и показывает, что сделал. То есть ты больше не «человек, который вбивает команды». Ты ставишь задачу и проверяешь результат — а за клавиатурой теперь Codex.
+Представь, что тебе дали помощника, который умеет всё то, что умеет опытный компьютерщик, и сидит прямо за твоим столом. Ты говоришь: «поставь мне вот это» — он ставит. Твоя работа — понятно объяснить, что нужно, и посмотреть, всё ли получилось.
+Установка: дорожка для Windows
+Перейди по ссылке: https://developers.openai.com/codex/app
+ВАЖНО: VPN должен быть включен.
+Если проблема с установкой то скачай альтернативный установщик: 
+пароль: airoomclub
+Установка: дорожка для Mac
+Перейди по ссылке: https://developers.openai.com/codex/app
+Если Mac старый, на процессоре Intel — бери версию Intel. Если не уверен: открой меню Apple в левом верхнем углу → «Об этом Mac» и посмотри, что написано про чип.
+ВАЖНО: VPN должен быть включен.
+Еще один важный шаг: выбери режим автопроверки, чтобы не подтверждать каждый чих
+Нажимаешь отправить и Codex сам разберётся: откроет терминал, наберёт нужные проверки (git --version, node --version, docker --version), посмотрит, чего не хватает, и установит чего не хватает. Периодически все равно придется нажимать Enter и разрешать выполнять команды.
+Важно: в рамках демонстрации использую модель 5.5 Средний
+Первое задание: подготовь рабочее место
+Проверь и при необходимости установи: редактор кода VS Code и Git.
+В конце покажи короткий отчёт: что уже стояло, что ты доустановил и где находится папка.
+Codex устроен так: перед важными действиями он спрашивает твоё разрешение. Установить программу, что-то поменять в системе, выполнить команду посерьёзнее — на такое он попросит подтверждение.
+Не бери в привычку просто нажимать на Enter и подтверждать все, хотя соблазн велик. Старайся делать так: 
+если что-то смущает или ты не понял — не подтверждай вслепую, спроси у него же: «объясни простыми словами, зачем этот шаг».
+Нужные программы стоят: VS Code, Git.
+Если что-то из списка не сошлось — просто напиши об этом Codex: «проверь ещё раз все ли ты установил» или «папка не создалась, сделай её». Он доведёт дело до конца.
+Теперь у тебя есть рабочее место и главный навык курса: ставить задачу словами и проверять результат, а не вбивать команды самому.
+
+      - image "img-codex.webp"
+      - paragraph
+      - heading "Что такое Codex Desktop и почему работаем через него" [level=2, ref=e15]
+      - paragraph
+      - paragraph
+        - StaticText "Раньше, чтобы подготовить компьютер или сервер к работе, человеку приходилось вручную вбивать десятки команд в чёрное окно терминала. Одна опечатка — и всё ломается, а ты сидишь и гуглишь непонятную ошибку на английском."
+      - paragraph
+      - paragraph
+        - strong
+        - StaticText " Всю дальнейшую работу ты будешь делать через одно приложение — Codex Desktop. Давай разберёмся, что это такое и почему мы всё делаем через него."
+      - paragraph
+      - paragraph
+        - StaticText "Codex Desktop — это приложение от компании OpenAI (тех же, кто сделал ChatGPT), которое ставится на твой компьютер, как любая обычная программа."
+      - paragraph
+      - paragraph
+        - emphasis
+      - paragraph
+      - paragraph
+        - strong
+        - StaticText " К чату ты уже привык: спрашиваешь — он отвечает текстом и советует, а делаешь всё потом руками сам. "
+        - strong
+          - StaticText "Codex Desktop не советует, а сам работает на твоём компьютере: открывает терминал, устанавливает программы, создаёт и меняет файлы. Ты пишешь задачу обычными словами — он её выполняет и показывает, что сделал."
+        - StaticText " То есть ты больше не «человек, который вбивает команды». Ты ставишь задачу и проверяешь результат — а за клавиатурой теперь Codex."
+      - paragraph
+      - paragraph
+        - StaticText "Представь, что тебе дали помощника, который умеет всё то, что умеет опытный компьютерщик, и сидит прямо за твоим столом. Ты говоришь: «поставь мне вот это» — он ставит. Твоя работа — понятно объяснить, что нужно, и посмотреть, всё ли получилось."
+      - paragraph
+      - paragraph
+      - heading "Установка: дорожка для Windows" [level=2, ref=e16]
+      - paragraph
+      - paragraph
+        - strong
+      - paragraph
+      - StaticText "•"
+      - paragraph
+        - StaticText "Перейди по ссылке: "
+        - link "https://developers.openai.com/codex/app" [ref=e24]
+      - StaticText "•"
+      - paragraph
+        - StaticText "Нажми скачать для Windows"
+        - LineBreak "\n"
+        - LineBreak "\n"
+      - image "telegram-cloud-photo-size-2-5361865845988072867-y.jpg"
+      - StaticText "•"
+      - paragraph
+        - StaticText "Установи приложение — как любую другую программу, кнопкой «Установить»."
+      - StaticText "•"
+      - paragraph
+        - StaticText "Запусти Codex Desktop после установки."
+      - paragraph
+        - LineBreak "\n"
+      - paragraph
+        - strong
+          - StaticText "ВАЖНО: "
+        - StaticText "VPN должен быть включен."
+      - paragraph
+        - LineBreak "\n"
+      - paragraph
+        - strong
+          - StaticText "Если проблема с установкой то скачай альтернативный установщик: "
+      - paragraph
+        - strong
+        - link "https://disk.yandex.ru/d/QI-xiGRz5hycdg" [ref=e25]
+      - paragraph
+        - strong
+        - StaticText " airoomclub"
+      - paragraph
+        - StaticText "Надо распаковать архив в одну папку и запустить установщик. То есть скачиваем ВСЕ файлы которые в папке. Иначе не сработает. По вопросам тэгайте в чате "
+        - strong
+      - paragraph
+        - LineBreak "\n"
+      - paragraph
+      - heading "Установка: дорожка для Mac" [level=2, ref=e17]
+      - paragraph
+      - paragraph
+        - strong
+      - paragraph
+      - StaticText "•"
+      - paragraph
+        - StaticText "Перейди по ссылке: "
+        - link "https://developers.openai.com/codex/app" [ref=e26]
+      - StaticText "•"
+      - paragraph
+        - StaticText "Тут важно выбрать правильную версию под твой Mac."
+        - LineBreak "\n"
+        - LineBreak "\n"
+        - StaticText "Если Mac новый (на чипе Apple — примерно с 2020 года и позже) — бери версию "
+        - code
+        - StaticText "."
+        - LineBreak "\n"
+        - LineBreak "\n"
+        - StaticText "Если Mac старый, на процессоре Intel — бери версию "
+        - code
+        - StaticText ". Если не уверен: открой меню Apple в левом верхнем углу → «Об этом Mac» и посмотри, что написано про чип."
+        - LineBreak "\n"
+        - LineBreak "\n"
+      - StaticText "•"
+      - paragraph
+        - StaticText "Перетащи приложение в папку «Программы» и запусти его."
+      - paragraph
+        - LineBreak "\n"
+      - paragraph
+        - strong
+          - StaticText "ВАЖНО: "
+        - StaticText "VPN должен быть включен."
+      - paragraph
+      - paragraph
+      - heading "Вход в приложение" [level=2, ref=e18]
+      - paragraph
+      - paragraph
+        - StaticText "Открой Codex Desktop и войди под своим аккаунтом ChatGPT — тем же, которым ты пользуешься на сайте."
+      - paragraph
+      - paragraph
+        - StaticText "Codex работает на всех тарифах (даже на бесплатном, но там нищие лимиты). То есть отдельно ничего покупать не нужно — если у тебя есть аккаунт в ChatGPT, доступ к Codex уже включён."
+      - paragraph
+        - LineBreak "\n"
+      - paragraph
+      - heading "Как с ним работать" [level=2, ref=e19]
+      - paragraph
+      - paragraph
+        - StaticText "Принцип всей дальнейшей работы простой:"
+      - paragraph
+      - StaticText "•"
+      - paragraph
+        - StaticText "ты пишешь задачу обычными словами на русском;"
+      - StaticText "•"
+      - paragraph
+        - StaticText "Codex выполняет её на твоём компьютере;"
+      - StaticText "•"
+      - paragraph
+        - StaticText "ты смотришь на результат и подтверждаешь важные шаги."
+      - paragraph
+      - paragraph
+        - StaticText "Ты объясняешь, что нужно также, как объяснил бы человеку."
+      - paragraph
+        - LineBreak "\n"
+      - paragraph
+        - StaticText "Но прежде чем писать команду, надо создать проект. На скриншотах ниже показываю как."
+      - paragraph
+        - LineBreak "\n"
+      - image "image.png"
+      - paragraph
+        - StaticText "Правее "
+        - strong
+        - StaticText " кнопка с созданием нового проекта"
+      - paragraph
+        - LineBreak "\n"
+      - image "telegram-cloud-photo-size-2-5361865845988072889-y.jpg"
+      - paragraph
+        - StaticText "Тут можно выбрать "
+        - strong
+        - StaticText "(например создать на рабочем столе новую папку) или просто нажать "
+        - strong
+      - paragraph
+        - LineBreak "\n"
+      - image "telegram-cloud-photo-size-2-5361865845988072890-y.jpg"
+      - paragraph
+        - StaticText "Если нажал "
+        - strong
+        - StaticText ", напиши название проекта (по сути это будет название папки)"
+      - paragraph
+        - LineBreak "\n"
+      - paragraph
+        - strong
+        - StaticText ": выбери "
+        - strong
+        - StaticText ", чтобы не подтверждать каждый чих"
+      - paragraph
+        - LineBreak "\n"
+      - image "image.png"
+      - paragraph
+        - LineBreak "\n"
+      - paragraph
+        - StaticText "Вот пример просьбы, которую можно написать прямо в окно Codex:"
+      - paragraph
+      - code
+        - StaticText "Проверь, установлен ли на моём компьютере Git. Если нет — установи."
+      - paragraph
+      - paragraph
+        - StaticText "Нажимаешь отправить и Codex сам разберётся: откроет терминал, наберёт нужные проверки ("
+        - code
+        - StaticText ", "
+        - code
+        - StaticText ", "
+        - code
+        - StaticText "), посмотрит, чего не хватает, и установит чего не хватает. Периодически все равно придется нажимать Enter и разрешать выполнять команды."
+      - paragraph
+        - LineBreak "\n"
+      - paragraph
+        - strong
+          - StaticText "Важно: "
+      - paragraph
+      - paragraph
+      - heading "Первое задание: подготовь рабочее место" [level=2, ref=e20]
+      - paragraph
+      - paragraph
+      - paragraph
+      - code
+        - StaticText "Подготовь мой компьютер к работе над проектами.\nПроверь и при необходимости установи: редактор кода VS Code и Git.\nВ конце покажи короткий отчёт: что уже стояло, что ты доустановил и где находится папка."
+      - paragraph
+      - paragraph
+      - paragraph
+      - paragraph
+      - paragraph
+      - paragraph
+      - StaticText "•"
+      - paragraph
+      - StaticText "•"
+      - paragraph
+      - paragraph
+      - paragraph
+      - heading "Читай, что делает Codex, и подтверждай осознанно" [level=2, ref=e21]
+      - paragraph
+      - paragraph
+        - StaticText "Codex устроен так: "
+      - paragraph
+      - paragraph
+        - StaticText "Не бери в привычку просто нажимать на Enter и подтверждать все, хотя соблазн велик. Старайся делать так: "
+      - paragraph
+      - StaticText "•"
+      - paragraph
+      - StaticText "•"
+      - paragraph
+      - StaticText "•"
+      - paragraph
+        - StaticText "если что-то смущает или ты не понял — не подтверждай вслепую, спроси у него же: «объясни простыми словами, зачем этот шаг»."
+      - paragraph
+      - paragraph
+      - paragraph
+      - paragraph
+      - heading "Что должно получиться" [level=2, ref=e22]
+      - paragraph
+      - paragraph
+      - paragraph
+      - StaticText "•"
+      - paragraph
+      - StaticText "•"
+      - paragraph
+      - StaticText "•"
+      - paragraph
+      - StaticText "•"
+      - paragraph
+        - StaticText "Нужные программы стоят: VS Code, Git."
+      - StaticText "•"
+      - paragraph
+      - paragraph
+      - paragraph
+        - StaticText "Если что-то из списка не сошлось — просто напиши об этом Codex: «проверь ещё раз все ли ты установил» или «папка не создалась, сделай её». Он доведёт дело до конца."
+      - paragraph
+      - paragraph
+      - heading "Что дальше" [level=2, ref=e23]
+      - paragraph
+      - paragraph
+        - StaticText "Теперь у тебя есть рабочее место и главный навык курса: "
+    - button "Дальше" [ref=e12]
+    - link "Предыдущий урок" [ref=e13]
+- region "Notifications alt+T" [ref=e1]
