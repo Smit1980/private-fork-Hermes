@@ -1,0 +1,21 @@
+actions:
+  analyze_internal_document: auto
+  transcribe_meeting: auto
+  compare_document_versions: auto
+  create_internal_draft: auto
+  write_audit_log: auto
+  update_internal_allowlisted_register: confirm
+  send_email: confirm
+  publish_message: confirm
+  modify_external_system: confirm
+  sign_or_accept_obligation: deny
+  initiate_payment: deny
+  delete_source_data: deny
+
+roles:
+  owner: [read, analyze, approve, configure, stop, rollback]
+  executive: [read, analyze, approve, stop]
+  department_lead: [read, analyze, draft, approve_department]
+  employee: [read, analyze, draft]
+  observer: [read]
+

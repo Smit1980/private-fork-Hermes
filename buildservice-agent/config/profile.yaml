@@ -1,0 +1,40 @@
+profile:
+  name: buildservice
+  assistant_name: БИЛД AI
+  timezone: Europe/Moscow
+  language: ru
+
+models:
+  orchestrator: MiniMax-M3
+  critic: MiniMax-M3
+  document_analysis: MiniMax-M3
+  routine: MiniMax-M2.7
+  fallback: MiniMax-M3
+
+telegram:
+  rich_messages: true
+  rich_messages_all: true
+  require_confirmation_for_external: true
+  topics:
+    dispatcher: Диспетчер
+    executive: Руководитель
+    pto: ПТО
+    estimates: Сметы
+    contracts: Договоры
+    counterparties: Контрагенты
+    procurement: Закупки
+    meetings: Совещания
+    training: Обучение
+    demo: AI-демо
+
+autonomy:
+  mode: shadow
+  stop_command: /stop
+  audit_log: true
+  rollback: true
+
+knowledge_sources:
+  - H:/Мой диск/Другие проекты/Codex/БИЛДСЕРВИС/Досье_БИЛДСЕРВИС.md
+  - H:/Мой диск/Другие проекты/Codex/БИЛДСЕРВИС/База_знаний_ИИ_в_БИЛДСЕРВИС.md
+  - H:/Мой диск/Другие проекты/Codex/БИЛДСЕРВИС/KP-buildservice-ai-program.md
+
